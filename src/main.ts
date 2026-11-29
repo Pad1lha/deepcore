@@ -1,7 +1,7 @@
 import './styles/main.css';
 import { setNotation } from './core/format';
 import { Game } from './engine/game';
-import { loadGame, saveGame, importSave, serialize, deserialize } from './state/save';
+import { loadGame, saveGame, importSave, serialize, deserialize, wipeSave } from './state/save';
 import { runOffline } from './systems/offline';
 import { dailyAvailable } from './systems/progress';
 import { mountApp } from './ui/app';
@@ -26,16 +26,19 @@ function boot(hotData: any = {}) {
   const away = loaded ? (Date.now() - g.state.lastSave) / 1000 : 0;
   const offline = away >= OFFLINE_THRESHOLD ? runOffline(g, away) : null;
 
-  const save = () => { saveGame(g.state); };
+  // Once a reset or import starts, nothing may write the old state back (the reload itself fires
+  // visibilitychange/beforeunload, which used to re-save the progress that had just been wiped).
+  let saving = true;
+  const save = () => { if (saving) saveGame(g.state); };
   const root = document.getElementById('app')!;
   const ctx = mountApp(root, g, {
     save,
-    reset: () => { window.removeEventListener('beforeunload', save); location.reload(); },
+    reset: () => { saving = false; wipeSave(); location.reload(); },
     importSave: (text) => {
       const st = importSave(text);
       st.lastSave = Date.now();
+      saving = false;
       saveGame(st);
-      window.removeEventListener('beforeunload', save);
       location.reload();
     },
   });
@@ -66,7 +69,7 @@ function boot(hotData: any = {}) {
   setInterval(save, 15000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
   window.addEventListener('beforeunload', save);
-  try { hot?.snapshot?.(() => { g.state.lastSave = Date.now(); return { save: serialize(g.state) }; }); } catch { /* not in a viewer */ }
+  try { hot?.snapshot?.(() => { g.state.lastSave = Date.now(); return saving ? { save: serialize(g.state) } : {}; }); } catch { /* not in a viewer */ }
   (window as any).deepcore = g; // debug handle
 }
 

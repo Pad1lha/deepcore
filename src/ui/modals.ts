@@ -1,7 +1,7 @@
 import { fmt, fmtMoney, fmtTime, fmtPct, fmtMeters, setNotation } from '../core/format';
 import { ACHIEVEMENTS } from '../data/achievements';
 import type { OfflineResult } from '../systems/offline';
-import { exportSave, importSave, wipeSave } from '../state/save';
+import { exportSave, importSave } from '../state/save';
 import type { UICtx } from './context';
 import { h } from './dom';
 import { icon } from './icons';
@@ -45,7 +45,7 @@ export function settingsModal(ctx: UICtx, onReset: () => void, onImport: (json: 
   let resetArmed = false;
   const resetBtn = h('button', { class: 'btn ruby', text: 'Apagar progresso', onclick: () => {
     if (!resetArmed) { resetArmed = true; resetBtn.textContent = 'Clique de novo para confirmar'; return; }
-    wipeSave(); close(); onReset();
+    close(); onReset();
   } });
   const box = h('section', { class: 'panel modal' },
     h('h2', { html: `${icon('settings')} Configurações` }),
