@@ -44,10 +44,10 @@ function boot(hotData: any = {}) {
     setTimeout(() => ctx.toast('Sua recompensa diária está disponível na aba Conquistas.', { tone: 'ruby', icon: 'calendar', title: 'Recompensa diária' }), 1200);
   }
 
-  // fixed-rate logic loop driven by real elapsed time
+  // One loop per display frame: simulation, canvas and HUD move together, so motion is smooth.
+  // requestAnimationFrame pauses in background tabs; a 1 s interval keeps the operation running there.
   let last = performance.now();
-  setInterval(() => {
-    const now = performance.now();
+  const step = (now: number) => {
     const dt = (now - last) / 1000;
     last = now;
     if (dt > OFFLINE_THRESHOLD) {
@@ -57,7 +57,11 @@ function boot(hotData: any = {}) {
       return;
     }
     g.tick(Math.max(0, dt));
-  }, 50);
+    ctx.frame(Math.min(dt, 0.1));
+  };
+  const raf = (now: number) => { step(now); requestAnimationFrame(raf); };
+  requestAnimationFrame(raf);
+  setInterval(() => { if (document.hidden) step(performance.now()); }, 1000);
 
   setInterval(save, 15000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });

@@ -37,6 +37,7 @@ export interface Settings {
   quality: 'high' | 'medium' | 'low';
   buyAmount: 1 | 10 | 25 | 0; // 0 = max
   showFloaters: boolean;
+  sound: boolean;
 }
 
 export interface GameState {
@@ -154,7 +155,7 @@ export function createInitialState(now = Date.now()): GameState {
       maxOffline: 0,
       runStart: now,
     },
-    settings: { notation: 'standard', quality: 'high', buyAmount: 1, showFloaters: true },
+    settings: { notation: 'standard', quality: 'high', buyAmount: 1, showFloaters: true, sound: true },
   };
 }
 

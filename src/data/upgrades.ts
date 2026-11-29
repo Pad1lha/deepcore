@@ -19,6 +19,8 @@ export interface LeveledDef {
   visible?: (s: GameState) => boolean;
   effect: (lvl: number) => number;
   show: (v: number) => string;
+  /** periodic level milestone with an extra multiplier (shown as a goal on the card) */
+  milestone?: { every: number; label: string };
 }
 
 const mile = (lvl: number, every = 10, f = 2) => Math.pow(f, Math.floor(lvl / every));
@@ -34,12 +36,12 @@ export const UPGRADES: LeveledDef[] = [
   {
     id: 'impact', store: 'upgrades', group: 'miner', name: 'Broca de Impacto', icon: 'drill',
     desc: 'Quantidade extraída por ciclo. Dobra a cada 25 níveis.', currency: 'money', baseCost: 30, growth: 1.36,
-    effect: (l) => (1 + 0.35 * l) * mile(l, 25), show: (v) => fmtMult(v),
+    effect: (l) => (1 + 0.35 * l) * mile(l, 25), show: (v) => fmtMult(v), milestone: { every: 25, label: '×2' },
   },
   {
     id: 'bag', store: 'upgrades', group: 'miner', name: 'Mochila Gravitacional', icon: 'bag',
     desc: 'Capacidade da bolsa do minerador. Dobra a cada 25 níveis.', currency: 'money', baseCost: 10, growth: 1.33,
-    effect: (l) => (1 + 0.35 * l) * mile(l, 25), show: (v) => fmtMult(v),
+    effect: (l) => (1 + 0.35 * l) * mile(l, 25), show: (v) => fmtMult(v), milestone: { every: 25, label: '×2' },
   },
   {
     id: 'compact', store: 'upgrades', group: 'miner', name: 'Compactador de Carga', icon: 'compress',
@@ -65,23 +67,23 @@ export const UPGRADES: LeveledDef[] = [
   {
     id: 'depot', store: 'upgrades', group: 'storage', name: 'Expansão do Depósito', icon: 'depot',
     desc: 'Capacidade do depósito de minério bruto (kg). Dobra a cada 25 níveis.', currency: 'money', baseCost: 25, growth: 1.33,
-    effect: (l) => 120 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} kg`,
+    effect: (l) => 120 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} kg`, milestone: { every: 25, label: '×2' },
   },
   {
     id: 'warehouse', store: 'upgrades', group: 'storage', name: 'Armazém de Produtos', icon: 'crate',
     desc: 'Capacidade do armazém de produtos processados. Dobra a cada 25 níveis.', currency: 'money', baseCost: 120, growth: 1.3,
-    visible: hasForge, effect: (l) => 40 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} un`,
+    visible: hasForge, effect: (l) => 40 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} un`, milestone: { every: 25, label: '×2' },
   },
   // ---------------- forge ----------------
   {
     id: 'heat', store: 'upgrades', group: 'forge', name: 'Câmara de Fusão', icon: 'fire',
     desc: 'Velocidade de processamento de todas as forjas.', currency: 'money', baseCost: 150, growth: 1.48,
-    visible: hasForge, effect: (l) => (1 + 0.12 * l) * mile(l, 20, 1.5), show: (v) => fmtMult(v),
+    visible: hasForge, effect: (l) => (1 + 0.12 * l) * mile(l, 20, 1.5), show: (v) => fmtMult(v), milestone: { every: 20, label: '×1.5' },
   },
   {
     id: 'batch', store: 'upgrades', group: 'forge', name: 'Moldes em Lote', icon: 'layers',
     desc: 'Quantidade de unidades por lote em cada forja. Dobra a cada 25 níveis.', currency: 'money', baseCost: 400, growth: 1.65,
-    visible: hasForge, effect: (l) => (1 + l) * mile(l, 25), show: (v) => `${fmt(v)} / lote`,
+    visible: hasForge, effect: (l) => (1 + l) * mile(l, 25), show: (v) => `${fmt(v)} / lote`, milestone: { every: 25, label: '×2' },
   },
   {
     id: 'energy', store: 'upgrades', group: 'forge', name: 'Eficiência Energética', icon: 'bolt',
@@ -92,7 +94,7 @@ export const UPGRADES: LeveledDef[] = [
   {
     id: 'negotiation', store: 'upgrades', group: 'market', name: 'Negociação', icon: 'handshake',
     desc: 'Aumenta o valor de venda de todos os materiais.', currency: 'money', baseCost: 80, growth: 1.5,
-    effect: (l) => (1 + 0.06 * l) * mile(l, 25, 1.5), show: (v) => fmtMult(v),
+    effect: (l) => (1 + 0.06 * l) * mile(l, 25, 1.5), show: (v) => fmtMult(v), milestone: { every: 25, label: '×1.5' },
   },
   {
     id: 'brand', store: 'upgrades', group: 'market', name: 'Marca Industrial', icon: 'badge',

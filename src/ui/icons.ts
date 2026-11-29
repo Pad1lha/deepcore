@@ -45,6 +45,8 @@ const P: Record<string, string> = {
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   depth: '<path d="M12 2v20"/><path d="M8 18l4 4 4-4"/><path d="M4 6h4M4 10h6M4 14h4"/>',
   star: '<path d="M12 3l2.5 6 6.5.5-5 4.5 1.5 6.5L12 17l-5.5 3.5L8 14 3 9.5 9.5 9z"/>',
+  sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/>',
+  mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   expedition: '<path d="M3 20l6-12 4 6 3-4 5 10z"/><circle cx="17" cy="5" r="2"/>',

@@ -15,65 +15,111 @@ export function costLabel(def: LeveledDef, c: D) {
 
 const toneFor = (def: LeveledDef) => (def.currency === 'rubies' ? 'ruby' : def.currency === 'fragments' ? 'orange' : def.group === 'forge' ? 'orange' : def.group === 'staff' ? 'purple' : '');
 
-/** Generic upgrade card wired to the purchase system. Shows current → next effect, cost and ETA. */
-export function upgradeCard(ctx: UICtx, def: LeveledDef) {
-  const { g } = ctx;
-  const nameLv = h('span', { class: 'lv num' });
-  const eff = h('div', { class: 'upg-eff' });
-  const costEl = h('span', { class: 'c' });
-  const nEl = h('span', { class: 'n' });
-  const btn = h('button', { class: `btn ${toneFor(def)}`, onclick: () => {
-    const n = P.amountToBuy(g, def, def.currency === 'money' ? g.state.settings.buyAmount : 1);
-    if (P.buy(g, def.id, n)) {
-      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-    }
-  } }, costEl, nEl);
-  const eta = h('div', { class: 'eta' });
-  const affordBar = h('div', { class: 'afford-bar' });
-  const el = h('div', { class: `upg ${toneFor(def)}` },
-    h('div', { class: 'upg-ico', html: icon(def.icon) }),
-    h('div', { class: 'upg-name' }, def.name, nameLv),
-    h('div', { class: 'upg-buy' }, btn, eta),
-    h('div', { class: 'upg-desc', text: def.desc }),
-    eff,
-    affordBar,
-  );
+/** What a shop card shows on each refresh. */
+export interface ShopState {
+  level: string;
+  cur: string;
+  next: string | null; // null = maxed
+  cost: string;
+  amountLabel: string;
+  can: boolean;
+  frac: number; // 0..1 progress toward affording
+  eta: string;
+  milestone?: { frac: number; label: string } | null;
+}
 
+/**
+ * Game-style shop card: icon with level badge, big effect delta, milestone track and a buy button
+ * that fills up as money comes in and pulses when ready. Purchase gives sparks + level pop.
+ */
+export function shopCard(ctx: UICtx, spec: { icon: string; name: string; desc: string; tone: string; state: () => ShopState; buy: () => boolean }) {
+  const lv = h('b', { class: 'uc-lv num' });
+  const cur = h('span', { class: 'cur num' });
+  const nxt = h('span', { class: 'nxt num' });
+  const mileBar = h('i');
+  const mileTxt = h('span');
+  const mile = h('div', { class: 'uc-mile' }, h('div', { class: 'uc-mile-bar' }, mileBar), mileTxt);
+  const fill = h('i', { class: 'fill' });
+  const costEl = h('span', { class: 'c num' });
+  const nEl = h('span', { class: 'n' });
+  const eta = h('span', { class: 'eta num' });
+  const ico = h('div', { class: 'uc-ico', html: icon(spec.icon) }, lv);
+  const btn = h('button', { class: 'uc-buy', onclick: () => {
+    if (spec.buy()) {
+      el.classList.remove('levelup'); void el.offsetWidth; el.classList.add('levelup');
+      const r = btn.getBoundingClientRect();
+      ctx.sparks(r.left + r.width / 2, r.top + r.height / 2, spec.tone === 'orange' ? '#ff8a3d' : spec.tone === 'ruby' ? '#ff3d6e' : spec.tone === 'purple' ? '#a66bff' : '#2fe0ff');
+      update();
+    }
+  } }, fill, costEl, nEl);
+  const el = h('div', { class: `ucard ${spec.tone}`, title: spec.desc },
+    ico,
+    h('div', { class: 'uc-body' },
+      h('div', { class: 'uc-name', text: spec.name }),
+      h('div', { class: 'uc-desc', text: spec.desc }),
+      h('div', { class: 'uc-eff' }, cur, h('span', { class: 'arr', text: '▸' }), nxt),
+      mile,
+    ),
+    h('div', { class: 'uc-side' }, btn, eta),
+  );
+  let lastLevel = '';
   function update() {
-    const L = lvl(g.state, def.id);
-    const rem = P.remainingLevels(g, def);
-    setText(nameLv, def.maxLevel ? `Nv ${L}/${def.maxLevel}` : `Nv ${L}`);
-    if (rem <= 0) {
-      setText(eff, `${def.show(def.effect(L))} · MÁXIMO`);
-      setText(costEl, 'MÁXIMO'); setText(nEl, '');
-      setDisabled(btn, true); toggle(el, 'maxed', true); toggle(el, 'afford', false);
-      setText(eta, ''); affordBar.style.width = '0';
-      return;
+    const st = spec.state();
+    if (st.level !== lastLevel) {
+      if (lastLevel) { lv.classList.remove('pop'); void lv.offsetWidth; lv.classList.add('pop'); }
+      lastLevel = st.level;
     }
-    const n = P.amountToBuy(g, def, def.currency === 'money' ? g.state.settings.buyAmount : 1);
-    const cost = P.costOf(g, def, n);
-    const bal = P.balance(g, def);
-    const can = bal.gte(cost);
-    const cur = def.show(def.effect(L));
-    const nxt = def.show(def.effect(L + n));
-    if ((eff as any)._k !== cur + nxt) {
-      eff.innerHTML = `${cur} <span class="arrow">→ ${nxt}</span>`;
-      (eff as any)._k = cur + nxt;
-    }
-    setText(costEl, costLabel(def, cost));
-    setText(nEl, n > 1 ? `+${n} NÍVEIS` : 'COMPRAR');
-    setDisabled(btn, !can);
-    toggle(el, 'afford', can);
-    toggle(el, 'maxed', false);
-    const frac = can ? 1 : Math.max(0, bal.div(cost).toNumber());
-    affordBar.style.width = `${frac * 100}%`;
-    if (!can && def.currency === 'money') {
-      const inc = g.incomePerSec();
-      setText(eta, inc.m > 0 ? `≈ ${fmtTime(cost.sub(bal).div(inc).toNumber())}` : '');
-    } else setText(eta, '');
+    setText(lv, st.level);
+    setText(cur, st.cur);
+    setText(nxt, st.next ?? 'MÁX');
+    toggle(el, 'maxed', st.next === null);
+    toggle(el, 'ready', st.can && st.next !== null);
+    setText(costEl, st.next === null ? 'MÁXIMO' : st.cost);
+    setText(nEl, st.next === null ? '' : st.amountLabel);
+    setDisabled(btn, !st.can || st.next === null);
+    const t = `scaleX(${Math.max(0, Math.min(1, st.frac)).toFixed(3)})`;
+    if (fill.style.transform !== t) fill.style.transform = t;
+    setText(eta, st.eta);
+    if (st.milestone) {
+      mile.style.display = '';
+      const mt = `scaleX(${st.milestone.frac.toFixed(3)})`;
+      if (mileBar.style.transform !== mt) mileBar.style.transform = mt;
+      setText(mileTxt, st.milestone.label);
+    } else mile.style.display = 'none';
   }
   update();
   return { el, update };
+}
+
+/** Upgrade card wired to the generic purchase system (money, rubies or fragments). */
+export function upgradeCard(ctx: UICtx, def: LeveledDef) {
+  const { g } = ctx;
+  return shopCard(ctx, {
+    icon: def.icon, name: def.name, desc: def.desc, tone: toneFor(def),
+    buy: () => P.buy(g, def.id, P.amountToBuy(g, def, def.currency === 'money' ? g.state.settings.buyAmount : 1)),
+    state: () => {
+      const L = lvl(g.state, def.id);
+      const rem = P.remainingLevels(g, def);
+      const level = String(L);
+      if (rem <= 0) return { level, cur: def.show(def.effect(L)), next: null, cost: '', amountLabel: '', can: false, frac: 1, eta: '' };
+      const n = P.amountToBuy(g, def, def.currency === 'money' ? g.state.settings.buyAmount : 1);
+      const cost = P.costOf(g, def, n);
+      const bal = P.balance(g, def);
+      const can = bal.gte(cost);
+      let eta = '';
+      if (!can && def.currency === 'money') {
+        const inc = g.incomePerSec();
+        if (inc.m > 0) eta = `≈ ${fmtTime(cost.sub(bal).div(inc).toNumber())}`;
+      }
+      const m = def.milestone;
+      return {
+        level, cur: def.show(def.effect(L)), next: def.show(def.effect(L + n)),
+        cost: costLabel(def, cost), amountLabel: n > 1 ? `+${n} NÍVEIS` : 'COMPRAR',
+        can, frac: can ? 1 : bal.div(cost).toNumber(), eta,
+        milestone: m ? { frac: (L % m.every) / m.every, label: `${m.label} no Nv ${(Math.floor(L / m.every) + 1) * m.every}` } : null,
+      };
+    },
+  });
 }
 
 export function buyAmountSelector(ctx: UICtx) {

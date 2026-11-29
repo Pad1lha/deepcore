@@ -6,6 +6,7 @@ import { exportSave, importSave, wipeSave } from '../state/save';
 import type { UICtx } from './context';
 import { esc, h } from './dom';
 import { icon } from './icons';
+import { setSoundEnabled } from './sfx';
 
 export function offlineReport(ctx: UICtx, r: OfflineResult) {
   const rep = r.report;
@@ -44,6 +45,7 @@ export function settingsModal(ctx: UICtx, onReset: () => void, onImport: (json: 
   const notation = sel([['standard', 'Padrão (K, M, B, T, Qa…)'], ['scientific', 'Científica (1.00e30)'], ['engineering', 'Engenharia (100e27)']], st.notation, (v) => { st.notation = v as any; setNotation(st.notation); });
   const quality = sel([['high', 'Alta — todos os efeitos'], ['medium', 'Média — menos partículas'], ['low', 'Baixa — desempenho máximo']], st.quality, (v) => { st.quality = v as any; document.body.classList.toggle('fx-low', v === 'low'); });
   const floaters = sel([['1', 'Mostrar'], ['0', 'Ocultar']], st.showFloaters ? '1' : '0', (v) => { st.showFloaters = v === '1'; });
+  const sound = sel([['1', 'Ligados'], ['0', 'Desligados']], st.sound ? '1' : '0', (v) => { st.sound = v === '1'; setSoundEnabled(st.sound); });
   const area = h('textarea', { class: 'save-box', placeholder: 'Cole aqui um save exportado para importar…' }) as HTMLTextAreaElement;
   const row = (label: string, el: HTMLElement) => h('div', { style: { display: 'grid', gridTemplateColumns: '160px 1fr', gap: '10px', alignItems: 'center', marginBottom: '8px' } }, h('span', { class: 'muted', text: label }), el);
   let resetArmed = false;
@@ -57,6 +59,7 @@ export function settingsModal(ctx: UICtx, onReset: () => void, onImport: (json: 
     row('Notação numérica', notation),
     row('Efeitos visuais', quality),
     row('Valores flutuantes', floaters),
+    row('Efeitos sonoros', sound),
     h('div', { class: 'group-title', text: 'Salvamento' }),
     area,
     h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' } },

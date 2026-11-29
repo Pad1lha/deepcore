@@ -41,6 +41,11 @@ export class MiningScene {
   private regionFlash = 0;
   private lastRegion = -1;
   private belt = 0;
+  private vignette: HTMLCanvasElement | null = null;
+  private trip: ReturnType<typeof tripInfo> | null = null;
+  private power = 0;
+  private depotPulse = 0;
+  private banner: { text: string; color: string; life: number } | null = null;
 
   constructor(private canvas: HTMLCanvasElement, private g: Game, private quality: () => Quality) {
     this.ctx = canvas.getContext('2d')!;
@@ -58,19 +63,28 @@ export class MiningScene {
 
   resize() {
     const r = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(2, window.devicePixelRatio || 1) * (this.quality() === 'low' ? 0.75 : 1);
+    const q = this.quality();
+    // capped resolution: the scene is soft-lit, so 1.5x is visually identical to 2x at ~half the fill cost
+    this.dpr = Math.min(q === 'high' ? 1.5 : 1, window.devicePixelRatio || 1) * (q === 'low' ? 0.75 : 1);
     this.W = Math.max(200, r.width);
     this.H = Math.max(160, r.height);
     this.canvas.width = Math.round(this.W * this.dpr);
     this.canvas.height = Math.round(this.H * this.dpr);
     this.bgKey = '';
+    this.vignette = document.createElement('canvas');
+    this.vignette.width = this.canvas.width; this.vignette.height = this.canvas.height;
+    const vc = this.vignette.getContext('2d')!;
+    vc.scale(this.dpr, this.dpr);
+    const vg = vc.createRadialGradient(this.W * 0.5, this.H * 0.55, this.H * 0.3, this.W * 0.5, this.H * 0.55, this.W * 0.75);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.65)');
+    vc.fillStyle = vg; vc.fillRect(0, 0, this.W, this.H);
     this.dust = Array.from({ length: 40 }, () => ({ x: Math.random() * this.W, y: Math.random() * this.H, s: Math.random() * 1.6 + 0.4, v: Math.random() * 6 + 2 }));
   }
 
   // ---------- geometry ----------
   private get floorY() { return this.H * 0.74; }
   private get ceilY() { return this.H * 0.24; }
-  private get depotX() { return Math.max(16, this.W * 0.03); }
+  private get depotX() { return Math.max(70, this.W * 0.06); }
   private get depotW() { return Math.max(90, this.W * 0.17); }
   private get faceX() { return this.W * 0.84; }
   private laneY(i: number) { return this.floorY - (i % 3) * 7 - Math.floor(i / 3) * 3; }
@@ -106,6 +120,13 @@ export class MiningScene {
       });
     }
     if (q !== 'low') this.particles.push({ x, y, vx: 0, vy: 0, life: 0, max: 0.12, size: 12, color: it.glow, glow: true, grav: 0 });
+    // fragments arc back into the bag: the player sees the ore being collected
+    const sc = this.laneScale(i) * Math.min(1.7, Math.max(0.9, this.H / 300));
+    const bx = this.mineX(i) - 10 * sc, by = this.laneY(i) - 30 * sc, T = 0.42, gv = 700;
+    for (let k = 0; k < (q === 'low' ? 1 : 3); k++) {
+      const sx = x - 6, sy = y + (Math.random() - 0.5) * 10;
+      this.particles.push({ x: sx, y: sy, vx: (bx - sx) / T, vy: (by - sy) / T - 0.5 * gv * T, life: -k * 0.04, max: T, size: 2.6, color: it.glow.length === 7 ? it.glow : '#ffffff', glow: true, grav: gv });
+    }
   }
 
   private onRare(i: number, ore: string, amount: number) {
@@ -118,11 +139,13 @@ export class MiningScene {
       const a = Math.random() * Math.PI * 2, sp = Math.random() * 160 + 60;
       this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: 0, max: 1 + Math.random() * 0.8, size: Math.random() * 3 + 1.5, color: Math.random() < 0.5 ? it.color : it.glow, glow: true, grav: 60 });
     }
+    this.banner = { text: `★ ${it.name.toUpperCase()} ★`, color: it.glow, life: 0 };
     this.floaters.push({ x: Math.max(10, x - 150), y: y - 20 - (this.floaters.length % 3) * 16, text: `${it.name} +${fmt(amount)}`, color: it.glow, life: 0, max: 2.4, size: 15 });
     this.shake = Math.min(1, this.shake + 0.6);
   }
 
   private onUnload(i: number) {
+    this.depotPulse = 1;
     const x = this.depotX + this.depotW * 0.75, y = this.floorY - this.depotH() * 0.85;
     const n = this.quality() === 'low' ? 4 : 10;
     const ore = this.g.state.miners[i]?.lastOre ?? 'cascalho';
@@ -298,6 +321,9 @@ export class MiningScene {
     const g = this.g, st = g.stats, s = g.state;
     const q = this.quality();
     this.t += dt;
+    this.trip = tripInfo(g);
+    this.power = Math.max(0, this.power - dt * 1.4);
+    this.depotPulse = Math.max(0, this.depotPulse - dt * 3);
     const ri = st.regionIndex;
     if (ri !== this.lastRegion) { if (this.lastRegion >= 0) this.regionFlash = 1; this.lastRegion = ri; this.bgKey = ''; }
     const key = `${ri}:${this.W}x${this.H}:${this.dpr}`;
@@ -353,10 +379,8 @@ export class MiningScene {
     this.drawParticles(dt);
     c.restore();
 
-    // fog vignette
-    const vg = c.createRadialGradient(this.W * 0.5, this.H * 0.55, this.H * 0.3, this.W * 0.5, this.H * 0.55, this.W * 0.75);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.65)');
-    c.fillStyle = vg; c.fillRect(0, 0, this.W, this.H);
+    if (this.vignette) c.drawImage(this.vignette, 0, 0, this.W, this.H);
+    this.drawBanner(dt);
     if (this.regionFlash > 0) {
       c.fillStyle = p.accent; c.globalAlpha = this.regionFlash * 0.45; c.fillRect(0, 0, this.W, this.H); c.globalAlpha = 1;
       this.regionFlash = Math.max(0, this.regionFlash - dt * 0.8);
@@ -388,7 +412,8 @@ export class MiningScene {
     c.fillStyle = '#05080d'; c.fillRect(gx, gy, gw, gh);
     const fc = fill > 0.95 ? '#ff4f6b' : fill > 0.75 ? '#ffb02e' : '#2fe0ff';
     c.fillStyle = fc + 'aa'; c.fillRect(gx + 2, gy + 2 + (gh - 4) * (1 - fill), gw - 4, (gh - 4) * fill);
-    c.strokeStyle = fc; c.strokeRect(gx, gy, gw, gh);
+    c.strokeStyle = fc; c.lineWidth = 1 + this.depotPulse * 2; c.strokeRect(gx, gy, gw, gh); c.lineWidth = 1;
+    if (this.depotPulse > 0) { c.globalCompositeOperation = 'lighter'; this.glow(gx + gw / 2, gy + gh * (1 - fill), gw * 1.6, '#2fe0ff', this.depotPulse * 0.6); c.globalCompositeOperation = 'source-over'; }
     for (let i = 1; i < 4; i++) { c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(gx, gy + (gh * i) / 4, 5, 1); }
     // label
     c.fillStyle = '#7d91a6'; c.font = '600 9px Orbitron, sans-serif'; c.fillText('DEPÓSITO', x + 8, y + 14 + 12);
@@ -466,7 +491,7 @@ export class MiningScene {
     const c = this.ctx, g = this.g, st = g.stats;
     const m = g.state.miners[i];
     if (!m) return;
-    const sc = this.laneScale(i) * Math.min(1.25, Math.max(0.8, this.H / 380));
+    const sc = this.laneScale(i) * Math.min(1.7, Math.max(0.9, this.H / 300));
     const x = this.minerX(i), fy = this.laneY(i);
     const walking = m.phase === 'toDepot' || m.phase === 'toMine';
     const facing = m.phase === 'toDepot' || m.phase === 'unloading' || m.phase === 'waiting' ? -1 : 1;
@@ -475,6 +500,11 @@ export class MiningScene {
     c.save();
     c.translate(x, fy);
     c.scale(sc * facing, sc);
+    if (this.power > 0) {
+      c.globalCompositeOperation = 'lighter';
+      this.glow(0, -28, 46 * (1 + (1 - this.power) * 0.6), '#2fe0ff', this.power * 0.9);
+      c.globalCompositeOperation = 'source-over';
+    }
     // shadow
     c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(0, 0, 14, 3, 0, 0, Math.PI * 2); c.fill();
     // legs
@@ -482,7 +512,7 @@ export class MiningScene {
     c.beginPath(); c.moveTo(-3, -16 - bob); c.lineTo(-3 + step * 5, -2); c.moveTo(3, -16 - bob); c.lineTo(3 - step * 5, -2); c.stroke();
     c.fillStyle = '#ff8a3d'; c.fillRect(-6 + step * 5, -3, 6, 3); c.fillRect(0 - step * 5, -3, 6, 3);
     // bag (on the back)
-    const trip = tripInfo(g);
+    const trip = this.trip ?? tripInfo(g);
     const fill = Math.min(1, m.bagWeight.div(trip.cap).toNumber() || 0);
     const bx = -15, by = -36 - bob, bw = 10, bhh = 20;
     c.fillStyle = '#121a26'; c.fillRect(bx, by, bw, bhh);
@@ -532,20 +562,24 @@ export class MiningScene {
     const max = this.quality() === 'low' ? 80 : this.quality() === 'medium' ? 220 : 420;
     if (this.particles.length > max) this.particles.splice(0, this.particles.length - max);
     const alive: Particle[] = [];
+    const glows: Particle[] = [];
+    // pass 1: physics + solid particles (no composite switching per particle)
     for (const p of this.particles) {
       p.life += dt;
       if (p.life >= p.max) continue;
-      p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.grav > 100 && p.y > this.floorY) { p.y = this.floorY; p.vy *= -0.3; p.vx *= 0.6; }
-      const a = 1 - p.life / p.max;
-      if (p.glow) {
-        c.globalCompositeOperation = 'lighter';
-        this.glow(p.x, p.y, p.size * 3, p.color.length === 7 ? p.color : '#ffffff', a);
-        c.globalCompositeOperation = 'source-over';
-      } else {
-        c.globalAlpha = a; c.fillStyle = p.color; c.fillRect(p.x, p.y, p.size, p.size); c.globalAlpha = 1;
-      }
       alive.push(p);
+      if (p.life < 0) continue;
+      p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.grav > 100 && p.grav < 600 && p.y > this.floorY) { p.y = this.floorY; p.vy *= -0.3; p.vx *= 0.6; }
+      if (p.glow) { glows.push(p); continue; }
+      c.globalAlpha = 1 - p.life / p.max; c.fillStyle = p.color; c.fillRect(p.x, p.y, p.size, p.size);
+    }
+    c.globalAlpha = 1;
+    // pass 2: all glows in one additive batch
+    if (glows.length) {
+      c.globalCompositeOperation = 'lighter';
+      for (const p of glows) this.glow(p.x, p.y, p.size * 3, p.color.length === 7 ? p.color : '#ffffff', 1 - p.life / p.max);
+      c.globalCompositeOperation = 'source-over';
     }
     this.particles = alive;
     for (const r of this.rings) {
@@ -560,12 +594,54 @@ export class MiningScene {
     for (const f of this.floaters) {
       f.life += dt;
       const k = f.life / f.max;
+      const pop = k < 0.12 ? 0.6 + (k / 0.12) * 0.5 : k < 0.2 ? 1.1 - ((k - 0.12) / 0.08) * 0.1 : 1;
       c.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2;
-      c.font = `700 ${f.size}px "JetBrains Mono", monospace`;
+      c.font = `700 ${Math.round(f.size * pop)}px "JetBrains Mono", monospace`;
       c.fillStyle = '#000'; c.fillText(f.text, f.x + 1, f.y - k * 40 + 1);
       c.fillStyle = f.color; c.fillText(f.text, f.x, f.y - k * 40);
       c.globalAlpha = 1;
     }
     this.floaters = this.floaters.filter((f) => f.life < f.max);
   }
+
+  private drawBanner(dt: number) {
+    const b = this.banner;
+    if (!b) return;
+    b.life += dt;
+    const D = 1.8;
+    if (b.life > D) { this.banner = null; return; }
+    const c = this.ctx;
+    const k = b.life / D;
+    const a = k < 0.1 ? k / 0.1 : k > 0.75 ? (1 - k) / 0.25 : 1;
+    const y = this.H * 0.42;
+    c.globalAlpha = a * 0.55;
+    c.fillStyle = '#000';
+    c.fillRect(0, y - 26, this.W, 46);
+    c.globalAlpha = a;
+    c.globalCompositeOperation = 'lighter';
+    this.glow(this.W / 2, y - 4, this.W * 0.35, b.color, 0.35 * a);
+    c.globalCompositeOperation = 'source-over';
+    c.textAlign = 'center';
+    c.font = '800 12px Orbitron, sans-serif';
+    c.fillStyle = '#ffffffaa';
+    c.fillText('ACHADO RARO', this.W / 2, y - 10);
+    c.font = `800 ${Math.round(22 + (k < 0.1 ? (1 - k / 0.1) * 10 : 0))}px Orbitron, sans-serif`;
+    c.fillStyle = b.color;
+    c.fillText(b.text, this.W / 2, y + 14);
+    c.textAlign = 'left';
+    c.globalAlpha = 1;
+  }
+
+  /** Visual feedback hooks used by the UI. */
+  powerUp() { this.power = 1; }
+  drill() {
+    this.shake = 1;
+    const n = this.quality() === 'low' ? 10 : 40;
+    for (let k = 0; k < n; k++) {
+      this.particles.push({ x: Math.random() * this.W, y: this.ceilY + Math.random() * 10, vx: (Math.random() - 0.5) * 30, vy: Math.random() * 40, life: -Math.random() * 0.3, max: 1.4, size: Math.random() * 3 + 1.5, color: REGIONS[this.lastRegion]?.palette.rock2 ?? '#555', glow: false, grav: 420 });
+    }
+  }
+  /** Point in canvas CSS pixels where sale coins start. */
+  depotPoint() { return { x: this.depotX + this.depotW * 0.5, y: this.floorY - this.depotH() * 0.7 }; }
+
 }

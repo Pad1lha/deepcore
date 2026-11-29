@@ -38,8 +38,11 @@ export function setBar(bar: HTMLElement | null | undefined, frac: number) {
   if (!bar) return;
   const i = bar.firstElementChild as HTMLElement | null;
   if (!i) return;
-  const w = `${Math.max(0, Math.min(1, isFinite(frac) ? frac : 0)) * 100}%`;
-  if (i.style.width !== w) i.style.width = w;
+  // scaleX is composited on the GPU: no layout work, so bars can update every frame
+  const f = Math.max(0, Math.min(1, isFinite(frac) ? frac : 0));
+  const t = `scaleX(${f.toFixed(4)})`;
+  if (i.style.width !== '100%') i.style.width = '100%';
+  if (i.style.transform !== t) i.style.transform = t;
 }
 
 export function bar(cls = ''): HTMLElement {
