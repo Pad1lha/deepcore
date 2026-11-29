@@ -105,7 +105,7 @@ export function createInitialState(now = Date.now()): GameState {
     lastSave: now,
     time: 0,
     playTime: 0,
-    money: D.ZERO,
+    money: D.fromNumber(15),
     rubies: 0,
     depthLevel: 0,
     depth: 0,

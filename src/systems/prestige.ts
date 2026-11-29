@@ -5,19 +5,21 @@ import type { Game } from '../engine/game';
 import { eff } from './stats';
 
 /** Layer 1 — Ruptura do Núcleo. */
-export const RUPTURE_REQ = D.fromNumber(1e11);
+export const RUPTURE_REQ = D.fromNumber(1e12);
+/** Fragments grow slowly with earnings so the loop stays rewarding instead of running away. */
+const GAIN_EXP = 0.22;
 
 export function fragmentGain(g: Game): D {
   const e = g.state.stats.runEarnings;
   if (e.lt(RUPTURE_REQ)) return D.ZERO;
-  return e.div(RUPTURE_REQ).pow(0.45).mul(3).floor();
+  return e.div(RUPTURE_REQ).pow(GAIN_EXP).mul(3).floor();
 }
 
 /** Earnings needed for the next fragment, for "how much is missing" displays. */
 export function nextFragmentAt(g: Game): D {
   const cur = fragmentGain(g).toNumber();
   const target = cur + 1;
-  return RUPTURE_REQ.mul(D.fromNumber(target / 3).pow(1 / 0.45));
+  return RUPTURE_REQ.mul(D.fromNumber(target / 3).pow(1 / GAIN_EXP));
 }
 
 export function canRupture(g: Game) {

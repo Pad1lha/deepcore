@@ -38,6 +38,9 @@ export interface Stats {
   fragmentMult: D;
 }
 
+/** Global price scale: tunes how fast the early game pays out. */
+export const BASE_PRICE = 4;
+
 export const lvl = (s: GameState, id: string): number => {
   const def = LEVELED[id];
   if (!def) return 0;
@@ -67,20 +70,20 @@ export function computeStats(s: GameState): Stats {
 
   const achCount = Object.keys(s.achievements).length;
   const achievementMult = 1 + achCount * ACHIEVEMENT_BONUS;
-  const fragmentMult = s.prestige.totalFragments.mul(eff(s, 'pressao')).add(1);
+  const fragmentMult = s.prestige.totalFragments.pow(0.8).mul(eff(s, 'pressao')).add(1);
   const globalMult = fragmentMult.mul(achievementMult);
 
-  const swingTime = Math.max(0.12, 1.6 / eff(s, 'pick_speed'));
+  const swingTime = Math.max(0.12, 1.1 / eff(s, 'pick_speed'));
   // staff bonuses add to the matching upgrade line instead of multiplying it
   const amountPerSwing = D.fromNumber((eff(s, 'impact') + eff(s, 'supervisor') - 1) * region.yieldMult)
     .mul(eff(s, 'memoria'));
 
   const bagCapacity = D.fromNumber(10 * eff(s, 'bag') * (t.drones ? 1.5 : 1)).mul(eff(s, 'mochila_anc'));
   const logi = eff(s, 'logistics');
-  let travelTime = 3 / (eff(s, 'boots') * logi);
+  let travelTime = 2 / (eff(s, 'boots') * logi);
   if (t.conveyor) travelTime *= 0.6;
   if (t.teleport) travelTime = 0;
-  let unloadTime = 1.5 / (eff(s, 'unloader') * logi);
+  let unloadTime = 1 / (eff(s, 'unloader') * logi);
   if (t.drones) unloadTime /= 4;
 
   const qm = eff(s, 'quartermaster');
@@ -91,9 +94,9 @@ export function computeStats(s: GameState): Stats {
   const elevatorCapacity = D.fromNumber(eff(s, 'elevator_cap') * qm * (t.twin ? 2 : 1) * anc);
   const elevatorSpeed = (eff(s, 'elevator_speed') + eff(s, 'operator') - 1) * (t.cable ? 1.5 : 1) * (t.magrail ? 2 : 1) * anc;
   const elevatorTravel = 1.5 + (0.5 * Math.sqrt(Math.max(0, s.depth))) / elevatorSpeed;
-  const elevatorLoad = 1.5 / eff(s, 'elevator_load');
+  const elevatorLoad = 1 / eff(s, 'elevator_load');
 
-  const sellMult = D.fromNumber((eff(s, 'negotiation') + eff(s, 'manager') - 1) * eff(s, 'ressonancia')).mul(globalMult);
+  const sellMult = D.fromNumber(BASE_PRICE * (eff(s, 'negotiation') + eff(s, 'manager') - 1) * eff(s, 'ressonancia')).mul(globalMult);
   const depthValueMult = 1 + s.depth / 1000;
 
   return {

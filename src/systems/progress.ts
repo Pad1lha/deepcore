@@ -24,10 +24,10 @@ const earnedTarget = (n: number) => (s: GameState) => ({ cur: s.stats.totalEarni
 
 export const TABS: TabDef[] = [
   { id: 'mining', label: 'Mineração', icon: 'pick', unlock: () => true, hint: '' },
-  { id: 'staff', label: 'Funcionários', icon: 'worker', unlock: earned(250), hint: 'Fature $250 no total', target: earnedTarget(250) },
-  { id: 'tech', label: 'Tecnologia', icon: 'cpu', unlock: earned(800), hint: 'Fature $800 no total', target: earnedTarget(800) },
-  { id: 'chrono', label: 'Núcleo Cronológico', icon: 'chrono', unlock: earned(2000), hint: 'Fature $2K no total', target: earnedTarget(2000) },
-  { id: 'progress', label: 'Progressão', icon: 'rupture', unlock: earned(25000), hint: 'Fature $25K no total', target: earnedTarget(25000) },
+  { id: 'staff', label: 'Funcionários', icon: 'worker', unlock: earned(100), hint: 'Fature $100 no total', target: earnedTarget(100) },
+  { id: 'tech', label: 'Tecnologia', icon: 'cpu', unlock: earned(400), hint: 'Fature $400 no total', target: earnedTarget(400) },
+  { id: 'chrono', label: 'Núcleo Cronológico', icon: 'chrono', unlock: earned(1500), hint: 'Fature $1.5K no total', target: earnedTarget(1500) },
+  { id: 'progress', label: 'Progressão', icon: 'rupture', unlock: earned(10000), hint: 'Fature $10K no total', target: earnedTarget(10000) },
   { id: 'achievements', label: 'Conquistas', icon: 'trophy', unlock: (s) => Object.keys(s.achievements).length > 0 || earned(100)(s), hint: 'Fature $100 no total', target: earnedTarget(100) },
 ];
 

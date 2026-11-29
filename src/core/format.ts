@@ -27,7 +27,7 @@ export function fmt(v: DLike, digits = 2): string {
   if (x.m < 0) return '-' + fmt(x.abs(), digits);
   if (x.e < 3) {
     const n = x.toNumber();
-    if (n >= 100) return Math.floor(n).toString();
+    if (n >= 100) return Math.floor(n + 1e-6).toString(); // tolerate float drift (e.g. 811.9999 → 812)
     if (n >= 10) return trimZeros(n.toFixed(Math.min(1, digits)));
     if (n < 0.01) return '<0.01';
     return trimZeros(n.toFixed(digits));
@@ -68,7 +68,7 @@ function trimZeros(s: string) {
 /** Integer-ish counts (units, levels) */
 export function fmtInt(v: DLike): string {
   const x = D.from(v);
-  if (x.e < 3) return Math.floor(x.toNumber()).toString();
+  if (x.e < 3) return Math.floor(x.toNumber() + 1e-6).toString();
   return fmt(x);
 }
 
