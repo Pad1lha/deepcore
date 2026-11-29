@@ -23,21 +23,15 @@ export interface Stats {
   minerCount: number;
 
   depotCapacity: D;
-  warehouseCapacity: D;
 
-  forgeSpeed: number;
-  batchSize: D;
-  fuelMult: number;
-  recycle: number;
-  smartQueues: boolean;
+  elevatorCapacity: D; // kg per trip
+  elevatorSpeed: number; // multiplier on shaft travel
+  elevatorTravel: number; // seconds, one way, at the current depth
+  elevatorLoad: number; // seconds to load (and to unload at the surface)
 
   sellMult: D; // all items
-  productMult: number;
   rareMult: number;
   depthValueMult: number;
-
-  contractSlots: number;
-  contractRewardMult: number;
 
   globalMult: D; // fragments + achievements
   achievementMult: number;
@@ -89,13 +83,15 @@ export function computeStats(s: GameState): Stats {
   let unloadTime = 1.5 / (eff(s, 'unloader') * logi);
   if (t.drones) unloadTime /= 4;
 
-  const storeMult = eff(s, 'quartermaster') * (t.adv_storage ? 3 : 1);
-  const depotCapacity = D.fromNumber(eff(s, 'depot') * storeMult).mul(eff(s, 'mochila_anc'));
-  const warehouseCapacity = D.fromNumber(eff(s, 'warehouse') * storeMult);
+  const qm = eff(s, 'quartermaster');
+  const depotCapacity = D.fromNumber(eff(s, 'depot') * qm * (t.adv_storage ? 3 : 1)).mul(eff(s, 'mochila_anc'));
 
-  const forgeSpeed = (eff(s, 'heat') + eff(s, 'engineer') - 1) * eff(s, 'forja_anc');
-  const batchSize = D.fromNumber(eff(s, 'batch') * (t.batch_adv ? 2 : 1));
-  const fuelMult = eff(s, 'energy') * (t.plasma ? 0.25 : 1);
+  // Elevator: the deeper the shaft, the longer each trip — speed upgrades keep up with depth.
+  const anc = eff(s, 'elevador_anc');
+  const elevatorCapacity = D.fromNumber(eff(s, 'elevator_cap') * qm * (t.twin ? 2 : 1) * anc);
+  const elevatorSpeed = (eff(s, 'elevator_speed') + eff(s, 'operator') - 1) * (t.cable ? 1.5 : 1) * (t.magrail ? 2 : 1) * anc;
+  const elevatorTravel = 1.5 + (0.5 * Math.sqrt(Math.max(0, s.depth))) / elevatorSpeed;
+  const elevatorLoad = 1.5 / eff(s, 'elevator_load');
 
   const sellMult = D.fromNumber((eff(s, 'negotiation') + eff(s, 'manager') - 1) * eff(s, 'ressonancia')).mul(globalMult);
   const depthValueMult = 1 + s.depth / 1000;
@@ -106,16 +102,11 @@ export function computeStats(s: GameState): Stats {
     luck: eff(s, 'sensor') * (t.sonar ? 1.5 : 1),
     travelTime, unloadTime,
     minerCount: eff(s, 'miner_hire'),
-    depotCapacity, warehouseCapacity,
-    forgeSpeed, batchSize, fuelMult,
-    recycle: t.recycle ? 0.15 : 0,
-    smartQueues: !!t.smart,
+    depotCapacity,
+    elevatorCapacity, elevatorSpeed, elevatorTravel, elevatorLoad,
     sellMult,
-    productMult: eff(s, 'brand'),
     rareMult: eff(s, 'collectors'),
     depthValueMult,
-    contractSlots: 2 + (t.buyers ? 1 : 0),
-    contractRewardMult: t.buyers ? 1.5 : 1,
     globalMult, achievementMult, fragmentMult,
   };
 }
@@ -124,7 +115,6 @@ export function computeStats(s: GameState): Stats {
 export function unitPrice(st: Stats, itemId: string): D {
   const it = ITEM[itemId];
   let p = st.sellMult.mul(it.value * st.depthValueMult);
-  if (it.kind === 'product') p = p.mul(st.productMult);
   if (it.rarity !== 'common' && it.rarity !== 'uncommon') p = p.mul(st.rareMult);
   return p;
 }

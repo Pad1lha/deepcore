@@ -11,25 +11,14 @@ export interface MinerState {
   lastOre: string;
 }
 
-export interface ForgeSlot {
-  recipeId: string | null; // 'auto' allowed when smart queues are owned
-  progress: number;
-  active: boolean;
-  activeRecipe: string | null;
-  lastRecipe?: string | null; // last recipe run (AUTO keeps its inputs reserved)
-  batch: D; // size of the batch currently running
-  blocked: string | null; // reason when idle
-}
+export type ElevatorPhase = 'loading' | 'up' | 'selling' | 'down';
 
-export interface Contract {
-  id: string;
-  itemId: string;
-  amount: D;
-  delivered: D;
-  reward: D;
-  rubies: number;
-  status: 'offer' | 'active';
-  expiresAt: number; // game time (s)
+/** The shaft elevator: loads from the depot, rises to the surface and sells the cargo there. */
+export interface ElevatorState {
+  phase: ElevatorPhase;
+  timer: number;
+  cargo: Record<string, D>; // units per ore
+  cargoWeight: D;
 }
 
 export interface Settings {
@@ -60,11 +49,7 @@ export interface GameState {
   tech: Record<string, boolean>;
   miners: MinerState[];
   inventory: Record<string, D>;
-  forges: ForgeSlot[];
-  sellEnabled: Record<string, boolean>;
-  contracts: Contract[];
-  nextContractAt: number;
-  contractSeq: number;
+  elevator: ElevatorState;
 
   // discovery / codex (permanent)
   discovered: Record<string, boolean>;
@@ -93,11 +78,9 @@ export interface GameState {
     runEarnings: D;
     totalEarnings: D;
     oreMined: D;
-    produced: Record<string, D>;
     sold: Record<string, D>;
     raresFound: number;
-    contractsDone: number;
-    batchesDone: number;
+    elevatorTrips: number;
     maxOffline: number;
     runStart: number;
   };
@@ -105,14 +88,14 @@ export interface GameState {
   settings: Settings;
 }
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function newMiner(): MinerState {
   return { phase: 'mining', timer: 0, bagUnits: D.ZERO, bagRares: {}, bagWeight: D.ZERO, lastOre: 'cascalho' };
 }
 
-export function newForgeSlot(): ForgeSlot {
-  return { recipeId: null, progress: 0, active: false, activeRecipe: null, batch: D.ZERO, blocked: null };
+export function newElevator(): ElevatorState {
+  return { phase: 'loading', timer: 0, cargo: {}, cargoWeight: D.ZERO };
 }
 
 export function createInitialState(now = Date.now()): GameState {
@@ -131,27 +114,21 @@ export function createInitialState(now = Date.now()): GameState {
     tech: {},
     miners: [newMiner()],
     inventory: {},
-    forges: [],
-    sellEnabled: {},
-    contracts: [],
-    nextContractAt: 60,
-    contractSeq: 0,
+    elevator: newElevator(),
     discovered: {},
     regionsReached: { superficie: true },
-    unlocked: { mining: true, market: true },
+    unlocked: { mining: true },
     achievements: {},
     daily: { lastClaim: '', streak: 0 },
-    chrono: { charge: 0, echo: 2 * 3600, split: 0.5, speed: 1, shop: {} },
+    chrono: { charge: 0, echo: 3600, split: 0.5, speed: 1, shop: {} },
     prestige: { ruptures: 0, fragments: D.ZERO, totalFragments: D.ZERO, shop: {}, bestRunEarnings: D.ZERO },
     stats: {
       runEarnings: D.ZERO,
       totalEarnings: D.ZERO,
       oreMined: D.ZERO,
-      produced: {},
       sold: {},
       raresFound: 0,
-      contractsDone: 0,
-      batchesDone: 0,
+      elevatorTrips: 0,
       maxOffline: 0,
       runStart: now,
     },

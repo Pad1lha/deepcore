@@ -6,9 +6,11 @@ import { eff } from './stats';
  *  - Carga Cronal: spent to run the operation faster while online (speed X costs X-1 charge/s)
  *  - Eco Temporal: covers offline time (how many seconds of absence get simulated)
  */
-export const BASE_RATE = 1; // seconds of stored time generated per real second
-export const BASE_CHARGE_CAP = 900;
-export const BASE_ECHO_CAP = 4 * 3600;
+// Deliberately slow: the core is a long-term system that becomes strong over days/weeks.
+// Base: 0.1 s of stored time per real second, i.e. ~2.4 h per day split between charge and echo.
+export const BASE_RATE = 0.1;
+export const BASE_CHARGE_CAP = 20 * 60;
+export const BASE_ECHO_CAP = 2 * 3600;
 export const SPEED_STEPS = [1, 2, 3, 5, 10, 30, 60];
 
 export function chronoStats(g: Game) {
@@ -22,7 +24,7 @@ export function chronoStats(g: Game) {
     chargeRate: rate * (s.chrono.split + dual),
     echoRate: rate * (1 - s.chrono.split + dual),
     chargeCap: BASE_CHARGE_CAP * (1 + 0.5 * res),
-    echoCap: BASE_ECHO_CAP + res * 2 * 3600,
+    echoCap: BASE_ECHO_CAP + res * 3600,
     simEff: eff(s, 'simeff'),
     maxSpeed: eff(s, 'sync'),
     persist: eff(s, 'persist'),

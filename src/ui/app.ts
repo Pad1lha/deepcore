@@ -3,23 +3,21 @@ import { ITEM, RARITY_INFO } from '../data/items';
 import { REGIONS } from '../data/regions';
 import { ACHIEVEMENTS } from '../data/achievements';
 import type { Game } from '../engine/game';
-import { availableSpeeds, chronoStats, setSpeed } from '../systems/chrono';
-import { dailyAvailable, objectives, TABS } from '../systems/progress';
+import { availableSpeeds, setSpeed } from '../systems/chrono';
+import { dailyAvailable, TABS } from '../systems/progress';
 import type { TabFactory, TabView, UICtx } from './context';
 import { bar, h, setBar, setText, toggle } from './dom';
 import { icon } from './icons';
 import { settingsModal } from './modals';
 import { play, setSoundEnabled, unlockAudio } from './sfx';
 import { miningTab } from './tabs/mining';
-import { forgeTab } from './tabs/forge';
-import { marketTab } from './tabs/market';
 import { staffTab, techTab } from './tabs/staff';
 import { chronoTab } from './tabs/chrono';
 import { progressTab } from './tabs/progress';
 import { achievementsTab } from './tabs/achievements';
 
 const FACTORIES: Record<string, TabFactory> = {
-  mining: miningTab, forge: forgeTab, market: marketTab, staff: staffTab, tech: techTab,
+  mining: miningTab, staff: staffTab, tech: techTab,
   chrono: chronoTab, progress: progressTab, achievements: achievementsTab,
 };
 
@@ -112,8 +110,7 @@ export function mountApp(root: HTMLElement, g: Game, hooks: AppHooks): UICtx & {
   const rubyV = h('div', { class: 'res-val num' });
   const fragRes = h('div', { class: 'res frag' }, h('span', { html: icon('star') }), h('div', {}, h('div', { class: 'res-label', text: 'Fragmentos' }), h('div', { class: 'res-val num' })));
   const chronoV = h('div', { class: 'res-val num' });
-  const chronoS = h('div', { class: 'res-sub num' });
-  const chronoRes = h('div', { class: 'res chrono', title: 'Carga Cronal / Eco Temporal' }, h('span', { html: icon('chrono') }), h('div', {}, h('div', { class: 'res-label', text: 'Carga · Eco' }), chronoV, chronoS));
+  const chronoRes = h('div', { class: 'res chrono', title: 'Carga Cronal / Eco Temporal' }, h('span', { html: icon('chrono') }), h('div', {}, h('div', { class: 'res-label', text: 'Carga Cronal' }), chronoV));
   const speedCtl = h('div', { class: 'speed-ctl', title: 'Aceleração (consome Carga Cronal)' });
   const dailyBtn = h('button', { class: 'icon-btn', title: 'Recompensa diária', html: icon('calendar'), onclick: () => selectTab('achievements') });
   const soundBtn = h('button', { class: 'icon-btn', title: 'Som', onclick: () => {
@@ -168,16 +165,7 @@ export function mountApp(root: HTMLElement, g: Game, hooks: AppHooks): UICtx & {
     navKey = '';
   }
 
-  // ---------------- footer ----------------
-  const objStrip = h('div', { class: 'obj-strip' });
-  objStrip.addEventListener('click', (e) => {
-    const o = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]');
-    if (o?.dataset.tab) selectTab(o.dataset.tab);
-  });
-  const saveInd = h('div', { class: 'save-ind' });
-  const foot = h('footer', { class: 'footer' }, h('span', { class: 'muted', style: { fontFamily: 'var(--f-display)', fontSize: '10px', letterSpacing: '0.2em' }, text: 'OBJETIVOS' }), objStrip, saveInd);
-
-  root.append(top, nav, viewEl, foot, h('div', { class: 'scanlines' }));
+  root.append(top, nav, viewEl, h('div', { class: 'scanlines' }));
   document.body.append(toasts, fxLayer);
   selectTab('mining');
 
@@ -213,14 +201,11 @@ export function mountApp(root: HTMLElement, g: Game, hooks: AppHooks): UICtx & {
   });
   bus.on('unlock', ({ label, key }) => {
     navKey = '';
-    if (key !== 'mining' && key !== 'market') {
+    if (key !== 'mining') {
       play('unlock');
       toast(`${label} disponível na navegação.`, { tone: 'good', icon: 'star', title: 'Novo sistema desbloqueado' });
     }
   });
-  bus.on('contract:new', () => toast('Um comprador enviou uma proposta de contrato.', { icon: 'contract', title: 'Novo contrato', ms: 3000 }));
-  bus.on('contract:done', ({ reward, rubies }) => { play('buyBig'); toast(`+${fmtMoney(reward)}${rubies ? ` · +${rubies} rubis` : ''}`, { tone: 'good', icon: 'contract', title: 'Contrato concluído' }); });
-  bus.on('contract:expired', () => toast('O prazo do contrato acabou. O material entregue voltou ao estoque.', { tone: 'warn', icon: 'contract' }));
   bus.on('notice', ({ text, tone }) => toast(text, { tone: tone ?? '', icon: tone === 'warn' ? 'warn' : 'star' }));
   bus.on('rupture', ({ fragments, count }) => {
     play('rupture');
@@ -237,7 +222,6 @@ export function mountApp(root: HTMLElement, g: Game, hooks: AppHooks): UICtx & {
   let shownMoney = s().money;
   let lastMoney = s().money;
   let slowAcc = 1;
-  let objKey = '';
   function frame(dt: number) {
     const real = s().money;
     if (real.lt(shownMoney) || shownMoney.m <= 0) shownMoney = real;
@@ -259,10 +243,8 @@ export function mountApp(root: HTMLElement, g: Game, hooks: AppHooks): UICtx & {
     const hasFrag = s().prestige.totalFragments.m > 0;
     fragRes.style.display = hasFrag ? '' : 'none';
     if (hasFrag) setText(fragRes.querySelector('.res-val'), fmt(s().prestige.fragments));
-    const cs = chronoStats(g);
     chronoRes.style.display = s().unlocked.chrono ? '' : 'none';
     setText(chronoV, `${fmtTime(s().chrono.charge)}`);
-    setText(chronoS, `eco ${fmtTime(s().chrono.echo)} / ${fmtTime(cs.echoCap)}`);
     // speed control
     const speeds = s().unlocked.chrono ? availableSpeeds(g) : [];
     const key = speeds.join(',');
@@ -289,17 +271,6 @@ export function mountApp(root: HTMLElement, g: Game, hooks: AppHooks): UICtx & {
       const { cur, max } = next.target(s());
       setBar(nav.querySelector('.nav-locked .bar') as HTMLElement, cur.div(max).toNumber());
     }
-
-    // footer objectives: rebuild only when the goals change, otherwise just move the bars
-    const obj = objectives(g);
-    const ok = obj.map((o) => o.label).join('|');
-    if (ok !== objKey) {
-      objKey = ok;
-      objStrip.innerHTML = '';
-      for (const o of obj) objStrip.append(h('div', { class: 'obj', 'data-tab': o.tab, title: o.detail }, h('div', { class: 't', text: o.label }), bar('sm orange')));
-    }
-    obj.forEach((o, i) => setBar(objStrip.children[i]?.querySelector('.bar') as HTMLElement, o.progress));
-    setText(saveInd, `salvo há ${fmtTime((Date.now() - s().lastSave) / 1000)}`);
 
     if (view) {
       if (view.signature && view.signature() !== viewSig) selectTab(current);

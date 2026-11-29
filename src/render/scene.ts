@@ -54,6 +54,7 @@ export class MiningScene {
       g.bus.on('ore:rare', (e) => this.onRare(e.minerIndex, e.oreId, e.amount.toNumber())),
       g.bus.on('miner:unload', (e) => this.onUnload(e.minerIndex)),
       g.bus.on('region:reached', () => { this.regionFlash = 1; }),
+      g.bus.on('elevator:sell', (e) => this.onSell(fmt(e.value), e.trips)),
     ];
     this.dispose = () => unsub.forEach((u) => u());
     this.resize();
@@ -84,8 +85,10 @@ export class MiningScene {
   // ---------- geometry ----------
   private get floorY() { return this.H * 0.74; }
   private get ceilY() { return this.H * 0.24; }
-  private get depotX() { return Math.max(70, this.W * 0.06); }
-  private get depotW() { return Math.max(90, this.W * 0.17); }
+  private get shaftX() { return Math.max(64, this.W * 0.055); }
+  private get shaftW() { return 42; }
+  private get depotX() { return this.shaftX + this.shaftW + 8; }
+  private get depotW() { return Math.max(84, this.W * 0.13); }
   private get faceX() { return this.W * 0.84; }
   private laneY(i: number) { return this.floorY - (i % 3) * 7 - Math.floor(i / 3) * 3; }
   private laneScale(i: number) { return 1 - (i % 3) * 0.08; }
@@ -388,59 +391,86 @@ export class MiningScene {
   }
 
   private drawDepot() {
-    const c = this.ctx, g = this.g, s = g.state;
+    const c = this.ctx, g = this.g;
     const x = this.depotX, w = this.depotW, h = this.depotH(), fy = this.floorY;
     const y = fy - h;
-    // elevator shaft
-    c.fillStyle = '#0a0f16'; c.fillRect(x + 8, 0, 14, y + 10);
-    c.strokeStyle = 'rgba(47,224,255,0.25)'; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(x + 10, 0); c.lineTo(x + 10, y); c.moveTo(x + 20, 0); c.lineTo(x + 20, y); c.stroke();
-    const cab = (Math.sin(this.t * 0.6) * 0.5 + 0.5) * (y - 30);
-    c.fillStyle = '#2fe0ff33'; c.fillRect(x + 9, cab, 12, 16);
     // building
     const gr = c.createLinearGradient(x, y, x, fy);
     gr.addColorStop(0, '#1b2636'); gr.addColorStop(1, '#0c121b');
     c.fillStyle = gr;
-    c.beginPath(); c.moveTo(x, fy); c.lineTo(x, y + 14); c.lineTo(x + 14, y); c.lineTo(x + w, y); c.lineTo(x + w, fy); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(x, fy); c.lineTo(x, y); c.lineTo(x + w - 14, y); c.lineTo(x + w, y + 14); c.lineTo(x + w, fy); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(47,224,255,0.45)'; c.lineWidth = 1.2; c.stroke();
-    // stripes
     c.fillStyle = 'rgba(255,176,46,0.6)';
     for (let i = 0; i < w - 10; i += 14) { c.beginPath(); c.moveTo(x + 6 + i, fy - 6); c.lineTo(x + 12 + i, fy - 6); c.lineTo(x + 6 + i, fy); c.lineTo(x + i, fy); c.fill(); }
-    // depot fill gauge
+    // fill gauge
     const fill = Math.min(1, Inv.depotWeight(g).div(g.stats.depotCapacity).toNumber() || 0);
-    const gw = Math.max(18, w * 0.26), gx = x + w - gw - 8, gy = y + 18, gh = h - 40;
+    const gx = x + 10, gw = w - 20, gy = y + 30, gh = h - 46;
     c.fillStyle = '#05080d'; c.fillRect(gx, gy, gw, gh);
     const fc = fill > 0.95 ? '#ff4f6b' : fill > 0.75 ? '#ffb02e' : '#2fe0ff';
-    c.fillStyle = fc + 'aa'; c.fillRect(gx + 2, gy + 2 + (gh - 4) * (1 - fill), gw - 4, (gh - 4) * fill);
+    const ore = ITEM[g.state.miners[0]?.lastOre ?? 'cascalho'];
+    c.fillStyle = ore.color; c.globalAlpha = 0.85;
+    c.fillRect(gx + 2, gy + 2 + (gh - 4) * (1 - fill), gw - 4, (gh - 4) * fill);
+    c.globalAlpha = 1;
     c.strokeStyle = fc; c.lineWidth = 1 + this.depotPulse * 2; c.strokeRect(gx, gy, gw, gh); c.lineWidth = 1;
-    if (this.depotPulse > 0) { c.globalCompositeOperation = 'lighter'; this.glow(gx + gw / 2, gy + gh * (1 - fill), gw * 1.6, '#2fe0ff', this.depotPulse * 0.6); c.globalCompositeOperation = 'source-over'; }
-    for (let i = 1; i < 4; i++) { c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(gx, gy + (gh * i) / 4, 5, 1); }
-    // label
-    c.fillStyle = '#7d91a6'; c.font = '600 9px Orbitron, sans-serif'; c.fillText('DEPÓSITO', x + 8, y + 14 + 12);
-    c.fillStyle = '#d6e4f0'; c.font = '700 11px "JetBrains Mono", monospace'; c.fillText(`${Math.round(fill * 100)}%`, x + 8, y + 44);
-    // forge furnace with fire when forges exist
-    if (s.forges.length > 0) {
-      const active = s.forges.some((f) => f.active);
-      const fx0 = x + 8, fw = w * 0.42, fh = h * 0.45, fy0 = fy - fh - 8;
-      c.fillStyle = '#1a0e08'; c.fillRect(fx0, fy0, fw, fh);
-      c.strokeStyle = 'rgba(255,138,61,0.6)'; c.strokeRect(fx0, fy0, fw, fh);
-      c.fillStyle = '#0a0503'; c.fillRect(fx0 + fw * 0.2, fy0 + fh * 0.35, fw * 0.6, fh * 0.5);
-      if (active) {
-        c.globalCompositeOperation = 'lighter';
-        for (let k = 0; k < 3; k++) {
-          const fl = 0.7 + Math.sin(this.t * (9 + k * 3) + k) * 0.25;
-          this.glow(fx0 + fw * (0.35 + k * 0.15), fy0 + fh * 0.75, 14 * fl, '#ff8a3d', 0.9);
-        }
-        this.glow(fx0 + fw * 0.5, fy0 + fh * 0.6, fw, '#ff5a1f', 0.35);
-        c.globalCompositeOperation = 'source-over';
-        // chimney smoke
-        if (Math.random() < 0.15 && this.quality() !== 'low') {
-          this.particles.push({ x: fx0 + fw * 0.5, y: fy0 - 4, vx: (Math.random() - 0.5) * 10, vy: -20 - Math.random() * 15, life: 0, max: 2, size: 5 + Math.random() * 4, color: '#3a3a40', glow: false, grav: -5 });
-        }
-      }
-      c.fillStyle = '#7d91a6'; c.font = '600 8px Orbitron, sans-serif';
-      c.fillText(`FORJA ×${s.forges.length}`, fx0 + 3, fy0 - 4);
+    if (this.depotPulse > 0) { c.globalCompositeOperation = 'lighter'; this.glow(gx + gw / 2, gy + gh * (1 - fill), gw, '#2fe0ff', this.depotPulse * 0.5); c.globalCompositeOperation = 'source-over'; }
+    c.fillStyle = '#7d91a6'; c.font = '600 9px Orbitron, sans-serif'; c.fillText('DEPÓSITO', x + 10, y + 18);
+    c.fillStyle = fc; c.font = '700 11px "JetBrains Mono", monospace'; c.fillText(`${Math.round(fill * 100)}%`, x + w - 40, y + 18);
+    this.drawElevator();
+  }
+
+  /** Cabin position (top y) for the current elevator phase. */
+  private cabinY() {
+    const e = this.g.state.elevator, st = this.g.stats;
+    const top = 8, bottom = this.floorY - 34;
+    const k = st.elevatorTravel > 0 ? Math.min(1, e.timer / st.elevatorTravel) : 1;
+    switch (e.phase) {
+      case 'loading': return bottom;
+      case 'up': return lerp(bottom, top, ease(k));
+      case 'selling': return top;
+      case 'down': return lerp(top, bottom, ease(k));
     }
+  }
+
+  private drawElevator() {
+    const c = this.ctx, g = this.g;
+    const e = g.state.elevator;
+    const x = this.shaftX, w = this.shaftW, fy = this.floorY;
+    // shaft
+    c.fillStyle = 'rgba(4,7,12,0.85)'; c.fillRect(x, 0, w, fy);
+    c.strokeStyle = 'rgba(47,224,255,0.3)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, fy); c.moveTo(x + w - 0.5, 0); c.lineTo(x + w - 0.5, fy); c.stroke();
+    c.strokeStyle = 'rgba(47,224,255,0.08)';
+    for (let yy = (this.t * 6) % 24; yy < fy; yy += 24) { c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy + 12); c.stroke(); }
+    // surface platform
+    c.fillStyle = '#16202e'; c.fillRect(x - 10, 0, w + 20, 6);
+    // cable
+    const cy = this.cabinY();
+    c.strokeStyle = '#8a97a8'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x + w / 2, 0); c.lineTo(x + w / 2, cy); c.stroke();
+    // cabin with its cargo
+    const cw = w - 8, ch = 30, cx = x + 4;
+    c.fillStyle = '#243247'; c.fillRect(cx, cy, cw, ch);
+    c.strokeStyle = '#2fe0ff'; c.lineWidth = 1.2; c.strokeRect(cx, cy, cw, ch);
+    const cap = g.stats.elevatorCapacity;
+    const f = Math.min(1, e.cargoWeight.div(cap).toNumber() || 0);
+    const loadK = e.phase === 'loading' ? Math.min(1, e.timer / g.stats.elevatorLoad) : 0;
+    const shown = e.phase === 'loading' ? loadK * Math.min(1, Inv.depotWeight(g).div(cap).toNumber() || 0) : e.phase === 'down' ? 0 : f;
+    const ore = ITEM[g.state.miners[0]?.lastOre ?? 'cascalho'];
+    c.fillStyle = ore.color; c.fillRect(cx + 3, cy + 3 + (ch - 6) * (1 - shown), cw - 6, (ch - 6) * shown);
+    c.globalCompositeOperation = 'lighter';
+    this.glow(cx + cw / 2, cy + ch + 2, 14, e.phase === 'up' || e.phase === 'down' ? '#ffb02e' : '#2fe0ff', 0.8);
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  private onSell(value: string, trips: number) {
+    if (trips > 3) return;
+    const x = this.shaftX + this.shaftW / 2, y = 22;
+    this.rings.push({ x, y, r: 4, life: 0, max: 0.8, color: '#7ff3ff' });
+    const n = this.quality() === 'low' ? 4 : 12;
+    for (let k = 0; k < n; k++) {
+      this.particles.push({ x, y, vx: (Math.random() - 0.3) * 160, vy: -Math.random() * 60, life: 0, max: 0.9, size: 2.5, color: '#7ff3ff', glow: true, grav: 260 });
+    }
+    if (this.g.state.settings.showFloaters) this.floaters.push({ x: x + 30, y: y + 26, text: `+$${value}`, color: '#7dffb0', life: 0, max: 1.8, size: 15 });
   }
 
   private drawConveyor(dt: number) {
@@ -643,5 +673,7 @@ export class MiningScene {
   }
   /** Point in canvas CSS pixels where sale coins start. */
   depotPoint() { return { x: this.depotX + this.depotW * 0.5, y: this.floorY - this.depotH() * 0.7 }; }
+  /** Top of the elevator shaft, where cargo is sold. */
+  sellPoint() { return { x: this.shaftX + this.shaftW / 2, y: 18 }; }
 
 }

@@ -6,7 +6,6 @@ import type { GameState } from '../state/state';
 import type { Game } from '../engine/game';
 import { levelForDepth, wellCost, nextRegion } from './depth';
 import { techAvailable } from './purchase';
-import { nextForgeCost } from './forge';
 import { RUPTURE_REQ } from './prestige';
 
 // ---------------- tabs ----------------
@@ -25,8 +24,6 @@ const earnedTarget = (n: number) => (s: GameState) => ({ cur: s.stats.totalEarni
 
 export const TABS: TabDef[] = [
   { id: 'mining', label: 'Mineração', icon: 'pick', unlock: () => true, hint: '' },
-  { id: 'forge', label: 'Forjas', icon: 'fire', unlock: earned(60), hint: 'Fature $60 no total', target: earnedTarget(60) },
-  { id: 'market', label: 'Mercado', icon: 'market', unlock: () => true, hint: '' },
   { id: 'staff', label: 'Funcionários', icon: 'worker', unlock: earned(250), hint: 'Fature $250 no total', target: earnedTarget(250) },
   { id: 'tech', label: 'Tecnologia', icon: 'cpu', unlock: earned(800), hint: 'Fature $800 no total', target: earnedTarget(800) },
   { id: 'chrono', label: 'Núcleo Cronológico', icon: 'chrono', unlock: earned(2000), hint: 'Fature $2K no total', target: earnedTarget(2000) },
@@ -133,10 +130,6 @@ export function objectives(g: Game): Objective[] {
   if (tab && tab.target) {
     const { cur, max } = tab.target(s);
     out.push({ label: `Desbloquear ${tab.label}`, detail: tab.hint, progress: ratio(cur, max) });
-  }
-  if (s.unlocked.forge) {
-    const fc = nextForgeCost(s);
-    if (fc && s.forges.length < 2) out.push({ label: s.forges.length === 0 ? 'Construir a primeira forja' : 'Construir uma nova forja', detail: fmtMoney(fc), progress: ratio(s.money, fc), tab: 'forge' });
   }
   if (s.unlocked.tech) {
     const t = TECH.find((x) => techAvailable(g, x.id));

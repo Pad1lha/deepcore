@@ -5,7 +5,7 @@ import type { Game } from '../engine/game';
 /** Rubies granted the first time an item is discovered, by rarity. */
 const DISCOVERY_RUBIES: Record<string, number> = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 5, mythic: 10 };
 
-/** Depot (raw ore, kg) and warehouse (products, units). Nothing is ever silently discarded. */
+/** Depot (raw ore, kg). Nothing is ever silently discarded. */
 
 export function get(g: Game, id: string): D {
   return g.state.inventory[id] ?? D.ZERO;
@@ -46,25 +46,6 @@ export function depotWeight(g: Game): D {
 
 export function depotFree(g: Game): D {
   return D.max(0, g.stats.depotCapacity.sub(depotWeight(g)));
-}
-
-export function warehouseUnits(g: Game): D {
-  let u = D.ZERO;
-  for (const it of ITEMS) {
-    if (it.kind !== 'product') continue;
-    const n = g.state.inventory[it.id];
-    if (n && n.m > 0) u = u.add(n);
-  }
-  return u;
-}
-
-/** Free warehouse space, also accounting for output reserved by running forge batches. */
-export function warehouseFree(g: Game): D {
-  let pending = D.ZERO;
-  for (const f of g.state.forges) {
-    if (f.active && f.activeRecipe) pending = pending.add(f.batch);
-  }
-  return D.max(0, g.stats.warehouseCapacity.sub(warehouseUnits(g)).sub(pending));
 }
 
 export function itemWeight(g: Game, id: string): number {

@@ -5,7 +5,7 @@ import { Game } from '../src/engine/game';
 import { serialize, deserialize } from '../src/state/save';
 import { botStep } from './bot';
 import * as Inv from '../src/systems/inventory';
-import { tripInfo } from '../src/systems/mining';
+import { tickMining, tripInfo } from '../src/systems/mining';
 import { runOffline } from '../src/systems/offline';
 import { planOffline } from '../src/systems/chrono';
 import { doRupture, RUPTURE_REQ, fragmentGain } from '../src/systems/prestige';
@@ -64,27 +64,36 @@ console.log('Save / load');
 console.log('Capacity & conservation');
 {
   const g = new Game(); g.setSeed(3);
-  let maxDepotRatio = 0, maxBagRatio = 0, waited = false;
+  let maxDepotRatio = 0, maxBagRatio = 0;
   for (let t = 0; t < 3600; t += 1) {
     g.simulate(1);
     if (t % 3 === 0) botStep(g);
     const r = Inv.depotWeight(g).div(g.stats.depotCapacity).toNumber();
     maxDepotRatio = Math.max(maxDepotRatio, r);
     const cap = tripInfo(g).cap;
-    for (const m of g.state.miners) { maxBagRatio = Math.max(maxBagRatio, m.bagWeight.div(cap).toNumber()); if (m.phase === 'waiting') waited = true; }
+    for (const m of g.state.miners) { maxBagRatio = Math.max(maxBagRatio, m.bagWeight.div(cap).toNumber()); }
   }
   check('depot never exceeds capacity', maxDepotRatio <= 1.0001, `max ${maxDepotRatio}`);
   check('bag never exceeds capacity (rares tolerance 1%)', maxBagRatio <= 1.01, `max ${maxBagRatio}`);
-  // force a bottleneck: disable all sales, no forges → miners must wait, ore stays
+  // force a bottleneck: only the miners run (elevator stopped) → depot fills, miners wait, ore stays
   const g2 = new Game(); g2.setSeed(4);
-  for (const id of ['cascalho', 'carvao', 'ferro']) g2.state.sellEnabled[id] = false;
-  for (let t = 0; t < 1800; t++) g2.simulate(1);
+  for (let t = 0; t < 1800; t++) tickMining(g2, 1);
   const depot = Inv.depotWeight(g2);
   const mined = g2.state.stats.oreMined;
   const inDepotUnits = ['cascalho', 'carvao', 'ferro'].reduce((a, id) => a.add(Inv.get(g2, id)), D.ZERO);
-  check('full depot makes miners wait', g2.state.miners[0].phase === 'waiting' || waited);
+  check('full depot makes miners wait', g2.state.miners[0].phase === 'waiting');
   check('no ore lost when depot is full', near(inDepotUnits.toNumber(), mined.toNumber(), 1e-6), `${inDepotUnits} vs ${mined}`);
   check('depot is exactly full', near(depot.toNumber(), g2.stats.depotCapacity.toNumber(), 1e-6));
+  // elevator: never exceeds capacity and everything it lifts is sold
+  const g3 = new Game(); g3.setSeed(6);
+  let maxCargo = 0;
+  for (let t = 0; t < 1800; t++) {
+    g3.simulate(1); if (t % 3 === 0) botStep(g3);
+    maxCargo = Math.max(maxCargo, g3.state.elevator.cargoWeight.div(g3.stats.elevatorCapacity).toNumber());
+  }
+  check('elevator respects capacity', maxCargo <= 1.0001, `max ${maxCargo}`);
+  const soldUnits = Object.values(g3.state.stats.sold).reduce((a, v) => a.add(v), D.ZERO);
+  check('elevator sells what it lifts', soldUnits.gt(0) && g3.state.stats.elevatorTrips > 10, `${fmt(soldUnits)} / ${g3.state.stats.elevatorTrips}`);
 }
 
 console.log('Offline simulation');

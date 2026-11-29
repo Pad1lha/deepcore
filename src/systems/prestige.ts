@@ -1,6 +1,6 @@
 import { D } from '../core/bignum';
 import { WELL } from '../data/upgrades';
-import { newMiner } from '../state/state';
+import { newElevator, newMiner } from '../state/state';
 import type { Game } from '../engine/game';
 import { eff } from './stats';
 
@@ -43,12 +43,9 @@ export function doRupture(g: Game): boolean {
   s.upgrades = {};
   s.employees = {};
   if (auto < 1) s.tech = {};
-  if (auto < 2) s.forges = [];
-  else s.forges.forEach((f) => { f.active = false; f.activeRecipe = null; f.progress = 0; f.batch = D.ZERO; });
   s.miners = [newMiner()];
+  s.elevator = newElevator();
   s.inventory = {};
-  s.contracts = [];
-  s.nextContractAt = s.time + 60;
   s.stats.runEarnings = D.ZERO;
   s.stats.runStart = Date.now();
   s.chrono.speed = 1;

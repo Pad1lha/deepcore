@@ -5,6 +5,7 @@ import { REGIONS } from '../src/data/regions';
 import { canRupture, fragmentGain } from '../src/systems/prestige';
 import { extractionRate } from '../src/systems/mining';
 import { D } from '../src/core/bignum';
+import * as Inv from '../src/systems/inventory';
 
 const hours = Number(process.argv[2] ?? 24);
 const g = new Game();
@@ -24,7 +25,6 @@ for (let t = 0; t < hours * 3600; t += DT) {
   for (const k of Object.keys(s.unlocked)) log('tab' + k, `tab ${k}`);
   for (const r of REGIONS) if (s.regionsReached[r.id]) log('r' + r.id, `REGION ${r.name} (poço ${s.depthLevel})`);
   for (const k of Object.keys(s.tech)) log('tech' + k, `tech ${k}`);
-  for (let i = 1; i <= 8; i++) if (s.forges.length >= i) log('forge' + i, `forge #${i}`);
   for (const e of [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13]) if (s.stats.totalEarnings.gte(e)) log('e' + e, `earned ${fmt(e)}`);
   if (canRupture(g)) log('rupt', `RUPTURE available (+${fmt(fragmentGain(g))} frags)`);
   if (s.time >= nextReport) {
@@ -33,8 +33,8 @@ for (let t = 0; t < hours * 3600; t += DT) {
     const inc = s.stats.runEarnings.sub(lastEarn).div(span);
     lastEarn = s.stats.runEarnings;
     const m = s.miners.map((x) => x.phase[0]).join('');
-    const blocked = s.forges.map((f) => (f.active ? f.activeRecipe : `!${f.blocked}`)).join(',');
-    console.log(`  .. t=${fmtTime(s.time)} $${fmt(s.money)} inc/s=${fmt(inc)} depth=${Math.floor(s.depth)}m crew=${g.stats.minerCount} [${m}] ext=${fmt(extractionRate(g))}/s forges=[${blocked}] ach=${Object.keys(s.achievements).length} rub=${s.rubies}`);
+    const blocked = `${s.elevator.phase} cap=${fmt(g.stats.elevatorCapacity)} travel=${g.stats.elevatorTravel.toFixed(1)}s depot=${fmt(Inv.depotWeight(g))}/${fmt(g.stats.depotCapacity)}`;
+    console.log(`  .. t=${fmtTime(s.time)} $${fmt(s.money)} inc/s=${fmt(inc)} depth=${Math.floor(s.depth)}m crew=${g.stats.minerCount} [${m}] ext=${fmt(extractionRate(g))}/s elev[${blocked}] ach=${Object.keys(s.achievements).length} rub=${s.rubies}`);
     console.log(`     lv=${JSON.stringify(s.upgrades)} emp=${JSON.stringify(s.employees)}`);
   }
 }

@@ -6,8 +6,7 @@ import { planOffline } from './chrono';
 export class SimReport {
   money = D.ZERO;
   ore = D.ZERO;
-  products: Record<string, D> = {};
-  contracts = 0;
+  trips = 0;
   achievements: string[] = [];
   rubies = 0;
   rares = 0;
@@ -15,8 +14,7 @@ export class SimReport {
 
   addMoney(v: D) { this.money = this.money.add(v); }
   addOre(v: D) { this.ore = this.ore.add(v); }
-  addProduct(id: string, v: D) { this.products[id] = (this.products[id] ?? D.ZERO).add(v); }
-  addContract() { this.contracts++; }
+  addTrips(n: number) { this.trips += n; }
   addAchievement(id: string) { this.achievements.push(id); }
   addRubies(n: number) { this.rubies += n; }
 }

@@ -23,8 +23,8 @@ src/
     stats.ts       pipeline de atributos derivados (todas as fontes de modificador)
     mining.ts      máquina de estados do minerador (+ lote de viagens completas)
     inventory.ts   depósito (kg) e armazém (unidades); nada é descartado
-    forge.ts       forjas, receitas, AUTO, prioridades, reservas de insumo
-    market.ts      vendas automáticas, demanda, reservas, contratos
+    elevator.ts    elevador do poço: carrega no depósito, sobe, vende na superfície, desce
+    market.ts      preço e venda da carga que chega à superfície
     depth.ts       poço, profundidade e regiões
     purchase.ts    compra genérica de upgrades (dinheiro, rubis, fragmentos) e tecnologia
     chrono.ts      Núcleo Cronológico (Carga Cronal, Eco Temporal, distribuição, velocidade)
@@ -37,7 +37,7 @@ src/
 ```
 
 **Fluxo:** `Game.tick(realDt)` → Núcleo Cronológico define a velocidade → `simulate(dt)` roda, em ordem fixa:
-profundidade → mineração → forjas → mercado → contratos (+ conquistas/desbloqueios a cada 1s).
+profundidade → mineração → elevador (+ conquistas/desbloqueios a cada 1s).
 Os sistemas mutam o estado e emitem eventos; UI, partículas e conquistas escutam o `EventBus`.
 `computeStats()` é recalculado apenas quando algo é comprado/desbloqueado (`invalidate()`).
 
@@ -49,9 +49,8 @@ Formatação configurável: padrão (K…Oc), científica (`1.00e30`, `1.00e1000
 ### Simulação offline
 Ao abrir o jogo: `ausência = agora − lastSave`. O Eco Temporal define quanto desse tempo é coberto
 (estoque + geração durante a ausência, limitado ao reservatório) e a Eficiência de Simulação converte em
-tempo de produção. Os **mesmos sistemas** rodam em até 3000 passos; mineração e forjas processam `dt`
-grande em lote (viagens completas, lotes inteiros) respeitando bolsa, depósito, armazém, combustível,
-reservas e contratos. Testado: offline com 100% de eficiência ≈ online (razão 1,008); 2h simuladas em ~40 ms.
+tempo de produção. Os **mesmos sistemas** rodam em até 3000 passos; mineração e elevador processam `dt`
+grande em lote (viagens completas) respeitando mochila, depósito e capacidade do elevador. Testado: offline com 100% de eficiência ≈ online (razão 1,008); 2h simuladas em ~40 ms.
 
 ### Salvamento
 Autosave a cada 15s, ao ocultar a aba e ao fechar. Payload versionado (`SAVE_VERSION` + `MIGRATIONS`),
@@ -60,11 +59,11 @@ merge com o estado padrão (campos novos recebem defaults), cópia de backup e e
 ## Conteúdo desta entrega
 - Minerador automático (golpe → bolsa → retorno → descarga), até 6 equipes animadas + reforço de equipe
 - 7 regiões com mix de minérios, achados raros, rendimento e visual próprios
-- Depósito com gargalo visível (mineradores aguardam; nenhum minério se perde)
-- Até 8 forjas, 12 receitas em cadeia, combustível, lotes, prioridades, modo AUTO, reciclagem
-- Mercado com venda automática por item, reservas para forjas/contratos, demanda flutuante, contratos
-- 15 upgrades, 6 funcionários, 12 tecnologias, 30+ conquistas, recompensa diária com sequência
-- Núcleo Cronológico completo (slider, 1x–60x, loja de rubis com 6 upgrades)
+- Ciclo mochila → depósito → elevador → venda na superfície; quanto mais fundo, mais longa a viagem
+- Gargalos visíveis (depósito cheio faz os mineradores esperarem; nenhum minério se perde)
+- 13 upgrades em 3 seções (Mina, Elevador, Vendas), 6 funcionários, 9 tecnologias, 30+ conquistas,
+  recompensa diária com sequência
+- Núcleo Cronológico de longo prazo (geração lenta, armazenamento pequeno, loja de rubis cara)
 - Ruptura do Núcleo (prestígio) com 7 melhorias permanentes
 - Roadmap das próximas camadas (Expedições, Era Primordial, Instituto, Sóis, Expansão Temporal)
 

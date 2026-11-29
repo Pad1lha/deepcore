@@ -7,11 +7,7 @@ export interface GameEvents {
   'miner:swing': { minerIndex: number; oreId: string };
   'miner:unload': { minerIndex: number; weight: D };
   'region:reached': { regionIndex: number };
-  'forge:done': { slot: number; recipeId: string; amount: D };
-  'sale': { itemId: string; amount: D; value: D };
-  'contract:new': { id: string };
-  'contract:done': { id: string; reward: D; rubies: number };
-  'contract:expired': { id: string };
+  'elevator:sell': { value: D; trips: number };
   'purchase': { kind: string; id: string; levels: number };
   'achievement': { id: string };
   'unlock': { key: string; label: string };

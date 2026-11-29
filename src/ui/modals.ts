@@ -1,35 +1,29 @@
 import { fmt, fmtMoney, fmtTime, fmtPct, fmtMeters, setNotation } from '../core/format';
-import { ITEM } from '../data/items';
 import { ACHIEVEMENTS } from '../data/achievements';
 import type { OfflineResult } from '../systems/offline';
 import { exportSave, importSave, wipeSave } from '../state/save';
 import type { UICtx } from './context';
-import { esc, h } from './dom';
+import { h } from './dom';
 import { icon } from './icons';
 import { setSoundEnabled } from './sfx';
 
 export function offlineReport(ctx: UICtx, r: OfflineResult) {
   const rep = r.report;
-  const prods = Object.entries(rep.products).sort((a, b) => b[1].cmp(a[1])).slice(0, 6);
   const achNames = rep.achievements.map((id) => ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id);
   const lost = r.away - r.covered;
   const box = h('section', { class: 'panel purple modal' },
-    h('h2', { html: `${icon('chrono')} Relatório de retorno` }),
-    h('div', { class: 'sub', text: 'Sua operação continuou trabalhando enquanto você esteve fora.' }),
+    h('h2', { html: `${icon('chrono')} Bem-vindo de volta` }),
+    h('div', { class: 'sub', text: lost > 1
+      ? `Você ficou fora ${fmtTime(r.away)}. O Eco Temporal cobriu ${fmtTime(r.covered)}.`
+      : `Você ficou fora ${fmtTime(r.away)} e a operação continuou trabalhando.` }),
     h('div', { class: 'report-grid', html: `
-      <div class="big-stat"><div class="k">Tempo ausente</div><div class="v num">${fmtTime(r.away)}</div><div class="s">${lost > 1 ? `<span class="warn">${fmtTime(lost)} sem cobertura de Eco</span>` : 'totalmente coberto'}</div></div>
+      <div class="big-stat"><div class="k">Dinheiro recebido</div><div class="v num cyan">${fmtMoney(rep.money)}</div></div>
       <div class="big-stat"><div class="k">Produção simulada</div><div class="v num purple">${fmtTime(r.simulated)}</div><div class="s">eficiência ${fmtPct(r.simEff)}</div></div>
-      <div class="big-stat"><div class="k">Dinheiro recebido</div><div class="v num cyan">${fmtMoney(rep.money)}</div><div class="s">saldo: ${fmtMoney(r.moneyAfter)}</div></div>
-      <div class="big-stat"><div class="k">Minério extraído</div><div class="v num">${fmt(rep.ore)}</div><div class="s">${rep.rares} achados raros</div></div>
-      <div class="big-stat"><div class="k">Profundidade</div><div class="v num">${fmtMeters(r.depthAfter)}</div><div class="s">${r.depthAfter > r.depthBefore + 0.5 ? `+${fmtMeters(r.depthAfter - r.depthBefore)}` : 'sem alteração'}</div></div>
-      <div class="big-stat"><div class="k">Rubis</div><div class="v num ruby">+${rep.rubies}</div><div class="s">${rep.contracts} contratos concluídos</div></div>` }),
-    prods.length ? h('div', { style: { marginTop: '12px' } },
-      h('div', { class: 'group-title', text: 'Produtos processados' }),
-      h('div', { html: prods.map(([id, v]) => `<div class="stat"><span class="k ore-chip"><i class="ore-dot" style="background:${ITEM[id].color};color:${ITEM[id].glow}"></i>${esc(ITEM[id].name)}</span><span class="v">${fmt(v)}</span></div>`).join('') }),
-    ) : null,
-    achNames.length ? h('div', { style: { marginTop: '12px' } }, h('div', { class: 'group-title', text: 'Conquistas' }), h('div', { class: 'muted', text: achNames.join(' · ') })) : null,
-    r.chargeGain > 0 ? h('div', { class: 'muted', style: { marginTop: '10px', fontSize: '13px' }, text: `Persistência: +${fmtTime(r.chargeGain)} de Carga Cronal gerados offline.` }) : null,
-    h('div', { class: 'modal-actions' }, h('button', { class: 'btn purple', text: 'Continuar operação', onclick: () => close() })),
+      <div class="big-stat"><div class="k">Minério extraído</div><div class="v num">${fmt(rep.ore)}</div></div>
+      <div class="big-stat"><div class="k">Viagens do elevador</div><div class="v num">${fmt(rep.trips)}</div></div>` }),
+    r.depthAfter > r.depthBefore + 0.5 ? h('div', { class: 'muted', style: { marginTop: '10px' }, text: `O poço chegou a ${fmtMeters(r.depthAfter)}.` }) : null,
+    rep.rubies > 0 || achNames.length ? h('div', { class: 'muted', style: { marginTop: '6px' }, text: [rep.rubies > 0 ? `+${rep.rubies} rubis` : '', ...achNames].filter(Boolean).join(' · ') }) : null,
+    h('div', { class: 'modal-actions' }, h('button', { class: 'btn purple', text: 'Continuar', onclick: () => close() })),
   );
   const close = ctx.openModal(box);
 }

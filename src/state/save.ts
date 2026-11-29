@@ -36,8 +36,27 @@ function mergeDefaults(def: any, saved: any): any {
 
 /** Migrations: index n upgrades data from version n to n+1. */
 const MIGRATIONS: ((s: any) => any)[] = [
-  // v0 → v1: initial format (placeholder for future migrations)
+  // v0 → v1: initial format
   (s) => s,
+  // v1 → v2: forges, products, market and contracts were removed in favour of the shaft elevator.
+  // Progress is kept; anything that no longer exists is dropped.
+  (s) => {
+    const removedUpgrades = ['warehouse', 'heat', 'batch', 'energy', 'brand'];
+    const removedTech = ['contracts', 'smart', 'recycle', 'buyers', 'batch_adv', 'plasma'];
+    const ores = new Set(['cascalho', 'carvao', 'ferro', 'cobre', 'quartzo', 'cianita', 'obsidiana', 'magmatita', 'magnetita', 'neodimio', 'primordio', 'eterio', 'geodo', 'ambar', 'estelar', 'coracao', 'singular']);
+    for (const k of removedUpgrades) delete s.upgrades?.[k];
+    for (const k of removedTech) delete s.tech?.[k];
+    if (s.employees?.engineer) { s.employees.operator = s.employees.engineer; delete s.employees.engineer; }
+    if (s.prestige?.shop?.forja_anc) { s.prestige.shop.elevador_anc = s.prestige.shop.forja_anc; delete s.prestige.shop.forja_anc; }
+    if (s.prestige?.shop?.automacao > 1) s.prestige.shop.automacao = 1;
+    for (const k of Object.keys(s.inventory ?? {})) if (!ores.has(k)) delete s.inventory[k];
+    for (const k of Object.keys(s.discovered ?? {})) if (!ores.has(k)) delete s.discovered[k];
+    for (const k of ['forge1', 'forge2', 'forge3', 'forges4', 'contract1', 'contract25']) delete s.achievements?.[k];
+    delete s.forges; delete s.sellEnabled; delete s.contracts; delete s.nextContractAt; delete s.contractSeq;
+    if (s.unlocked) { delete s.unlocked.forge; delete s.unlocked.market; }
+    if (s.stats) { delete s.stats.produced; delete s.stats.batchesDone; delete s.stats.contractsDone; }
+    return s;
+  },
 ];
 
 export function deserialize(json: string): GameState {
@@ -57,7 +76,6 @@ export function deserialize(json: string): GameState {
 function reviveNested(s: GameState) {
   const toD = (rec: Record<string, any>) => { for (const k of Object.keys(rec)) rec[k] = D.from(rec[k] ?? 0); };
   toD(s.inventory);
-  toD(s.stats.produced);
   toD(s.stats.sold);
   for (const m of s.miners) {
     m.bagUnits = D.from(m.bagUnits ?? 0);
@@ -65,10 +83,9 @@ function reviveNested(s: GameState) {
     m.bagRares = m.bagRares ?? {};
     toD(m.bagRares);
   }
-  for (const f of s.forges) f.batch = D.from(f.batch ?? 0);
-  for (const c of s.contracts) {
-    c.amount = D.from(c.amount); c.delivered = D.from(c.delivered); c.reward = D.from(c.reward);
-  }
+  s.elevator.cargo = s.elevator.cargo ?? {};
+  toD(s.elevator.cargo);
+  s.elevator.cargoWeight = D.from(s.elevator.cargoWeight ?? 0);
 }
 
 function storage(): Storage | null {

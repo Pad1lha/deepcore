@@ -19,7 +19,7 @@ export const achievementsTab: TabFactory = (ctx) => {
   const streakEl = h('div', { class: 'muted', style: { fontSize: '13px', margin: '8px 0' } });
   const dailyPanel = panel('Recompensa diária', 'calendar', 'ruby', streakEl, track, h('div', { style: { height: '10px' } }), claimBtn);
 
-  const summary = h('div', { class: 'grid cols-3' });
+  const summary = h('div');
   const list = h('div', { class: 'grid' });
   const codex = h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))' } });
 
@@ -33,16 +33,12 @@ export const achievementsTab: TabFactory = (ctx) => {
 
   function update() {
     const done = ACHIEVEMENTS.filter((a) => s().achievements[a.id]).length;
-    setHTML(summary, `
-      <div class="big-stat"><div class="k">Conquistas</div><div class="v num">${done}/${ACHIEVEMENTS.length}</div><div class="s">${fmtPct(done / ACHIEVEMENTS.length)} completo</div></div>
-      <div class="big-stat"><div class="k">Bônus de vendas</div><div class="v num good">+${fmtPct(done * ACHIEVEMENT_BONUS)}</div><div class="s">permanente</div></div>
-      <div class="big-stat"><div class="k">Rubis</div><div class="v num ruby">${s().rubies}</div><div class="s">use na Loja de Rubis</div></div>`);
-    const groups = [...new Set(ACHIEVEMENTS.map((a) => a.group))];
-    setHTML(list, groups.map((gr) => `<div class="group-title">${gr}</div><div class="cards">` + ACHIEVEMENTS.filter((a) => a.group === gr).map((a) => {
-      const ok = !!s().achievements[a.id];
-      const p = ok ? 1 : a.progress(s());
-      return `<div class="ach ${ok ? 'done' : ''}"><div class="medal">${icon(ok ? 'trophy' : 'lock')}</div><div class="nm">${esc(a.name)}</div><div class="rw">${a.rubies} ${icon('ruby')}</div><div><div class="ds">${esc(a.desc)}</div>${ok ? '' : `<div class="bar sm" style="margin-top:5px"><i style="width:${(p * 100).toFixed(1)}%"></i></div>`}</div></div>`;
-    }).join('') + '</div>').join(''));
+    setHTML(summary, `<div class="ach-summary"><b class="num">${done}/${ACHIEVEMENTS.length}</b> conquistas · <span class="good">+${fmtPct(done * ACHIEVEMENT_BONUS)} vendas</span></div>`);
+    // closest goals first; completed ones collapse into a row of medals
+    const open = ACHIEVEMENTS.filter((a) => !s().achievements[a.id]).map((a) => ({ a, p: a.progress(s()) })).sort((x, y) => y.p - x.p).slice(0, 8);
+    const got = ACHIEVEMENTS.filter((a) => s().achievements[a.id]);
+    setHTML(list, `<div class="cards">${open.map(({ a, p }) => `<div class="ach"><div class="medal">${icon('lock')}</div><div class="nm">${esc(a.name)}</div><div class="rw">${a.rubies} ${icon('ruby')}</div><div><div class="ds">${esc(a.desc)}</div><div class="bar sm" style="margin-top:5px"><i style="width:${(p * 100).toFixed(1)}%"></i></div></div></div>`).join('')}</div>`
+      + (got.length ? `<div class="group-title">Concluídas</div><div class="medals">${got.map((a) => `<span class="medal-chip" title="${esc(a.name)}: ${esc(a.desc)}">${icon('trophy')}</span>`).join('')}</div>` : ''));
 
     // daily
     const avail = dailyAvailable(s());

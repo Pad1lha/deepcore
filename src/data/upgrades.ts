@@ -24,7 +24,6 @@ export interface LeveledDef {
 }
 
 const mile = (lvl: number, every = 10, f = 2) => Math.pow(f, Math.floor(lvl / every));
-const hasForge = (s: GameState) => s.forges.length > 0;
 
 export const UPGRADES: LeveledDef[] = [
   // ---------------- miner ----------------
@@ -65,45 +64,35 @@ export const UPGRADES: LeveledDef[] = [
   },
   // ---------------- storage ----------------
   {
-    id: 'depot', store: 'upgrades', group: 'storage', name: 'Expansão do Depósito', icon: 'depot',
-    desc: 'Capacidade do depósito de minério bruto (kg). Dobra a cada 25 níveis.', currency: 'money', baseCost: 25, growth: 1.33,
+    id: 'depot', store: 'upgrades', group: 'elevator', name: 'Expansão do Depósito', icon: 'depot',
+    desc: 'Capacidade do depósito no fundo do poço (kg). Dobra a cada 25 níveis.', currency: 'money', baseCost: 25, growth: 1.33,
     effect: (l) => 120 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} kg`, milestone: { every: 25, label: '×2' },
   },
+  // ---------------- elevator ----------------
   {
-    id: 'warehouse', store: 'upgrades', group: 'storage', name: 'Armazém de Produtos', icon: 'crate',
-    desc: 'Capacidade do armazém de produtos processados. Dobra a cada 25 níveis.', currency: 'money', baseCost: 120, growth: 1.3,
-    visible: hasForge, effect: (l) => 40 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} un`, milestone: { every: 25, label: '×2' },
-  },
-  // ---------------- forge ----------------
-  {
-    id: 'heat', store: 'upgrades', group: 'forge', name: 'Câmara de Fusão', icon: 'fire',
-    desc: 'Velocidade de processamento de todas as forjas.', currency: 'money', baseCost: 150, growth: 1.48,
-    visible: hasForge, effect: (l) => (1 + 0.12 * l) * mile(l, 20, 1.5), show: (v) => fmtMult(v), milestone: { every: 20, label: '×1.5' },
+    id: 'elevator_cap', store: 'upgrades', group: 'elevator', name: 'Cabine Reforçada', icon: 'crate',
+    desc: 'Quanto o elevador leva por viagem (kg). Dobra a cada 25 níveis.', currency: 'money', baseCost: 20, growth: 1.33,
+    effect: (l) => 40 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} kg`, milestone: { every: 25, label: '×2' },
   },
   {
-    id: 'batch', store: 'upgrades', group: 'forge', name: 'Moldes em Lote', icon: 'layers',
-    desc: 'Quantidade de unidades por lote em cada forja. Dobra a cada 25 níveis.', currency: 'money', baseCost: 400, growth: 1.65,
-    visible: hasForge, effect: (l) => (1 + l) * mile(l, 25), show: (v) => `${fmt(v)} / lote`, milestone: { every: 25, label: '×2' },
+    id: 'elevator_speed', store: 'upgrades', group: 'elevator', name: 'Motor do Elevador', icon: 'up',
+    desc: 'Velocidade de subida e descida. Quanto mais fundo o poço, mais isso importa.', currency: 'money', baseCost: 35, growth: 1.32,
+    effect: (l) => (1 + 0.15 * l) * mile(l, 25, 1.5), show: (v) => fmtMult(v), milestone: { every: 25, label: '×1.5' },
   },
   {
-    id: 'energy', store: 'upgrades', group: 'forge', name: 'Eficiência Energética', icon: 'bolt',
-    desc: 'Reduz o consumo de Carvão (combustível) por lote.', currency: 'money', baseCost: 500, growth: 1.5, maxLevel: 20,
-    visible: hasForge, effect: (l) => Math.pow(0.92, l), show: (v) => `consumo ${fmtPct(v)}`,
+    id: 'elevator_load', store: 'upgrades', group: 'elevator', name: 'Esteira de Carga', icon: 'conveyor',
+    desc: 'Velocidade para carregar no depósito e descarregar na superfície.', currency: 'money', baseCost: 50, growth: 1.3, maxLevel: 30,
+    effect: (l) => 1 + 0.25 * l, show: (v) => fmtMult(v),
   },
-  // ---------------- market ----------------
+  // ---------------- sales ----------------
   {
-    id: 'negotiation', store: 'upgrades', group: 'market', name: 'Negociação', icon: 'handshake',
-    desc: 'Aumenta o valor de venda de todos os materiais.', currency: 'money', baseCost: 80, growth: 1.5,
+    id: 'negotiation', store: 'upgrades', group: 'sales', name: 'Negociação', icon: 'handshake',
+    desc: 'Aumenta o valor de venda de todos os minérios.', currency: 'money', baseCost: 80, growth: 1.5,
     effect: (l) => (1 + 0.06 * l) * mile(l, 25, 1.5), show: (v) => fmtMult(v), milestone: { every: 25, label: '×1.5' },
   },
   {
-    id: 'brand', store: 'upgrades', group: 'market', name: 'Marca Industrial', icon: 'badge',
-    desc: 'Aumenta o valor de venda de produtos processados.', currency: 'money', baseCost: 1500, growth: 1.55,
-    visible: hasForge, effect: (l) => 1 + 0.12 * l, show: (v) => fmtMult(v),
-  },
-  {
-    id: 'collectors', store: 'upgrades', group: 'market', name: 'Rede de Colecionadores', icon: 'gem',
-    desc: 'Aumenta o valor de itens Raros ou superiores.', currency: 'money', baseCost: 5000, growth: 1.6,
+    id: 'collectors', store: 'upgrades', group: 'sales', name: 'Rede de Colecionadores', icon: 'gem',
+    desc: 'Aumenta o valor de minerais Raros ou superiores.', currency: 'money', baseCost: 5000, growth: 1.6,
     visible: (s) => s.stats.raresFound > 0, effect: (l) => 1 + 0.2 * l, show: (v) => fmtMult(v),
   },
 ];
@@ -115,9 +104,9 @@ export const EMPLOYEES: LeveledDef[] = [
     effect: (l) => 1 + l, show: (v) => `${v} mineradores`,
   },
   {
-    id: 'engineer', store: 'employees', group: 'staff', name: 'Engenheiro', icon: 'gear',
-    desc: '+12% de velocidade em todas as forjas por engenheiro.', currency: 'money', baseCost: 900, growth: 1.8,
-    visible: hasForge, effect: (l) => 1 + 0.12 * l, show: (v) => fmtMult(v),
+    id: 'operator', store: 'employees', group: 'staff', name: 'Operador de Elevador', icon: 'up',
+    desc: '+12% de velocidade do elevador por operador.', currency: 'money', baseCost: 900, growth: 1.8,
+    effect: (l) => 1 + 0.12 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'supervisor', store: 'employees', group: 'staff', name: 'Supervisor de Turno', icon: 'chart',
@@ -131,7 +120,7 @@ export const EMPLOYEES: LeveledDef[] = [
   },
   {
     id: 'quartermaster', store: 'employees', group: 'staff', name: 'Almoxarife', icon: 'depot',
-    desc: '+20% de capacidade no depósito e no armazém por almoxarife.', currency: 'money', baseCost: 2000, growth: 1.8,
+    desc: '+20% de capacidade no depósito e no elevador por almoxarife.', currency: 'money', baseCost: 2000, growth: 1.8,
     effect: (l) => 1 + 0.2 * l, show: (v) => fmtMult(v),
   },
   {
@@ -144,32 +133,32 @@ export const EMPLOYEES: LeveledDef[] = [
 export const CHRONO_SHOP: LeveledDef[] = [
   {
     id: 'flow', store: 'chrono', group: 'chrono', name: 'Fluxo Cronal', icon: 'flow',
-    desc: 'Aumenta a geração total do Núcleo Cronológico.', currency: 'rubies', baseCost: 5, growth: 1.6, maxLevel: 20,
+    desc: 'Aumenta a geração total do Núcleo Cronológico (+25% por nível).', currency: 'rubies', baseCost: 40, growth: 2.2, maxLevel: 20,
     effect: (l) => 1 + 0.25 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'reservoir', store: 'chrono', group: 'chrono', name: 'Reservatório Temporal', icon: 'tank',
-    desc: 'Aumenta o armazenamento máximo de Carga Cronal (+50%) e Eco Temporal (+2h).', currency: 'rubies', baseCost: 6, growth: 1.6, maxLevel: 20,
-    effect: (l) => l, show: (v) => `+${v * 50}% carga · +${v * 2}h eco`,
+    desc: 'Aumenta o armazenamento máximo de Carga Cronal (+50%) e Eco Temporal (+1h).', currency: 'rubies', baseCost: 45, growth: 2.2, maxLevel: 20,
+    effect: (l) => l, show: (v) => `+${v * 50}% · +${v}h`,
   },
   {
     id: 'simeff', store: 'chrono', group: 'chrono', name: 'Eficiência de Simulação', icon: 'cpu',
-    desc: 'Percentual do tempo offline convertido em produção real.', currency: 'rubies', baseCost: 8, growth: 1.7, maxLevel: 10,
+    desc: 'Percentual do tempo offline convertido em produção real.', currency: 'rubies', baseCost: 50, growth: 2.3, maxLevel: 10,
     effect: (l) => 0.5 + 0.05 * l, show: (v) => fmtPct(v),
   },
   {
     id: 'sync', store: 'chrono', group: 'chrono', name: 'Sincronização', icon: 'sync',
-    desc: 'Desbloqueia multiplicadores de velocidade superiores (10x, 30x, 60x).', currency: 'rubies', baseCost: 15, growth: 2.5, maxLevel: 3,
+    desc: 'Desbloqueia multiplicadores de velocidade superiores (10x, 30x, 60x).', currency: 'rubies', baseCost: 120, growth: 3, maxLevel: 3,
     effect: (l) => [5, 10, 30, 60][l], show: (v) => `até ${v}x`,
   },
   {
     id: 'persist', store: 'chrono', group: 'chrono', name: 'Persistência', icon: 'anchor',
-    desc: 'O núcleo continua gerando Carga Cronal enquanto você está offline.', currency: 'rubies', baseCost: 10, growth: 1.9, maxLevel: 4,
+    desc: 'O núcleo continua gerando Carga Cronal enquanto você está offline.', currency: 'rubies', baseCost: 80, growth: 2.6, maxLevel: 4,
     effect: (l) => 0.25 * l, show: (v) => fmtPct(v),
   },
   {
     id: 'dualcore', store: 'chrono', group: 'chrono', name: 'Núcleo Duplo', icon: 'dual',
-    desc: 'Um segundo núcleo gera Carga e Eco simultaneamente, independente da distribuição.', currency: 'rubies', baseCost: 25, growth: 2, maxLevel: 5,
+    desc: 'Um segundo núcleo gera Carga e Eco simultaneamente, independente da distribuição.', currency: 'rubies', baseCost: 150, growth: 2.8, maxLevel: 5,
     effect: (l) => 0.2 * l, show: (v) => `+${fmtPct(v)} em ambos`,
   },
 ];
@@ -186,13 +175,13 @@ export const PRESTIGE_SHOP: LeveledDef[] = [
     effect: (l) => Math.pow(1.6, l), show: (v) => fmtMult(v),
   },
   {
-    id: 'forja_anc', store: 'prestige', group: 'prestige', name: 'Forja Ancestral', icon: 'fire',
-    desc: 'Multiplica permanentemente a velocidade das forjas.', currency: 'fragments', baseCost: 2, growth: 3,
+    id: 'elevador_anc', store: 'prestige', group: 'prestige', name: 'Elevador Ancestral', icon: 'up',
+    desc: 'Multiplica permanentemente a velocidade e a capacidade do elevador.', currency: 'fragments', baseCost: 2, growth: 3,
     effect: (l) => Math.pow(1.5, l), show: (v) => fmtMult(v),
   },
   {
     id: 'mochila_anc', store: 'prestige', group: 'prestige', name: 'Bolsa Dimensional', icon: 'bag',
-    desc: 'Multiplica permanentemente a capacidade da bolsa e do depósito.', currency: 'fragments', baseCost: 2, growth: 3,
+    desc: 'Multiplica permanentemente a capacidade da mochila e do depósito.', currency: 'fragments', baseCost: 2, growth: 3,
     effect: (l) => Math.pow(2, l), show: (v) => fmtMult(v),
   },
   {
@@ -207,8 +196,8 @@ export const PRESTIGE_SHOP: LeveledDef[] = [
   },
   {
     id: 'automacao', store: 'prestige', group: 'prestige', name: 'Automação Primordial', icon: 'cpu',
-    desc: 'Nv1: mantém as tecnologias após a ruptura. Nv2: mantém também as forjas construídas.', currency: 'fragments', baseCost: 4, growth: 5, maxLevel: 2,
-    effect: (l) => l, show: (v) => (v === 0 ? 'nada mantido' : v === 1 ? 'mantém tecnologia' : 'tecnologia + forjas'),
+    desc: 'Mantém as tecnologias pesquisadas após cada ruptura.', currency: 'fragments', baseCost: 4, growth: 5, maxLevel: 1,
+    effect: (l) => l, show: (v) => (v === 0 ? 'nada mantido' : 'mantém tecnologia'),
   },
 ];
 
@@ -225,6 +214,4 @@ export const WELL = {
   },
 };
 
-/** Cost of the n-th forge (index = number of forges already owned). */
-export const FORGE_SLOT_COSTS = [120, 3000, 8e4, 3e6, 1.5e8, 1e10, 8e11, 1e14];
 

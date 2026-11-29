@@ -1,4 +1,4 @@
-/** Items: raw ores (stored in the depot, weighted in kg) and products (stored in the warehouse, by unit). */
+/** Items: raw ores, weighed in kg in the bag, depot and elevator. */
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic';
 export type ItemKind = 'ore' | 'product';
 
@@ -28,8 +28,6 @@ export const RARITY_INFO: Record<Rarity, { label: string; color: string; order: 
 
 const ore = (id: string, name: string, category: string, rarity: Rarity, weight: number, value: number, color: string, glow: string, desc: string): ItemDef =>
   ({ id, name, kind: 'ore', category, rarity, weight, value, color, glow, desc });
-const prod = (id: string, name: string, category: string, rarity: Rarity, value: number, color: string, glow: string, desc: string): ItemDef =>
-  ({ id, name, kind: 'product', category, rarity, weight: 0, value, color, glow, desc });
 
 export const ITEMS: ItemDef[] = [
   // ---- ores ----
@@ -52,21 +50,7 @@ export const ITEMS: ItemDef[] = [
   ore('coracao', 'Coração de Magma', 'Energia', 'epic', 1, 1.2e4, '#ff3b1f', '#ffd27a', 'Núcleo incandescente que nunca esfria.'),
   ore('singular', 'Cristal Singular', 'Exótico', 'mythic', 0.1, 8e5, '#ff4f8b', '#ffffff', 'Um cristal que distorce a luz ao seu redor.'),
 
-  // ---- products ----
-  prod('concreto', 'Bloco de Concreto', 'Construção', 'common', 22, '#a7adb8', '#dfe4ec', 'Cascalho compactado para infraestrutura.'),
-  prod('barra_ferro', 'Barra de Ferro', 'Metalurgia', 'common', 40, '#c9cfd8', '#ffffff', 'Ferro refinado em barras padronizadas.'),
-  prod('barra_cobre', 'Barra de Cobre', 'Metalurgia', 'uncommon', 105, '#ff9f5a', '#ffd2a8', 'Cobre puro pronto para a eletrônica.'),
-  prod('lente', 'Lente de Quartzo', 'Óptica', 'uncommon', 250, '#e8f0ff', '#ffffff', 'Óptica de precisão para instrumentos.'),
-  prod('liga', 'Liga Industrial', 'Metalurgia', 'rare', 520, '#7fb2ff', '#cfe2ff', 'Liga ferro-cobre de altíssima resistência.'),
-  prod('componentes', 'Componentes Elétricos', 'Eletrônica', 'rare', 1300, '#36e0a0', '#a8ffd8', 'Circuitos para máquinas industriais.'),
-  prod('nucleo', 'Núcleo Energético', 'Energia', 'rare', 1050, '#2fd0ff', '#d0f8ff', 'Cristal de cianita estabilizado.'),
-  prod('comp_avancado', 'Componente Avançado', 'Tecnologia', 'epic', 7500, '#b46bff', '#ecd6ff', 'Unidade de controle de nova geração.'),
-  prod('placa_obs', 'Placa de Obsidiana', 'Construção', 'rare', 1600, '#6d4f90', '#c8b0ff', 'Blindagem térmica para ambientes extremos.'),
-  prod('celula', 'Célula Térmica', 'Energia', 'epic', 6000, '#ff6a2a', '#ffd0a0', 'Bateria que armazena calor vulcânico.'),
-  prod('ima', 'Ímã Supercondutor', 'Tecnologia', 'epic', 2.9e4, '#8fb6ff', '#ffffff', 'Campo magnético de intensidade absurda.'),
-  prod('matriz', 'Matriz Primordial', 'Exótico', 'legendary', 1.6e5, '#d68bff', '#ffffff', 'Estrutura que armazena energia do início dos tempos.'),
 ];
 
 export const ITEM: Record<string, ItemDef> = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const ORE_IDS = ITEMS.filter((i) => i.kind === 'ore').map((i) => i.id);
-export const PRODUCT_IDS = ITEMS.filter((i) => i.kind === 'product').map((i) => i.id);

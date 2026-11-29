@@ -3,8 +3,7 @@ import { EventBus } from '../core/events';
 import { createInitialState, GameState } from '../state/state';
 import { computeStats, Stats } from '../systems/stats';
 import { tickMining } from '../systems/mining';
-import { tickForges } from '../systems/forge';
-import { tickMarket, tickContracts } from '../systems/market';
+import { tickElevator } from '../systems/elevator';
 import { tickDepth } from '../systems/depth';
 import { chronoStats, tickChrono } from '../systems/chrono';
 import { tickAchievements, tickUnlocks } from '../systems/progress';
@@ -21,7 +20,6 @@ export class Game {
   report: SimReport | null = null;
   /** Measured inflow per item (units/s), smoothed. Not persisted. */
   flow: Record<string, number> = {};
-  pendingSales = { amount: D.ZERO, value: D.ZERO, item: '' };
   /** Income per real second (last 30 s) */
   incomeLog10: D[] = [];
 
@@ -114,9 +112,7 @@ export class Game {
     s.time += dt;
     tickDepth(this, dt);
     tickMining(this, dt);
-    tickForges(this, dt);
-    tickMarket(this, dt);
-    tickContracts(this, dt);
+    tickElevator(this, dt);
     this.flowTimer += dt;
     if (this.flowTimer >= 2) {
       for (const k of new Set([...Object.keys(this.flowAcc), ...Object.keys(this.flow)])) {

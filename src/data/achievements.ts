@@ -21,7 +21,6 @@ const logProg = (v: D, target: number) => {
 const lin = (v: number, target: number) => Math.min(1, v / target);
 const discoveredOres = (s: GameState) => ITEMS.filter((i) => i.kind === 'ore' && s.discovered[i.id]).length;
 const TOTAL_ORES = ITEMS.filter((i) => i.kind === 'ore').length;
-const producedTotal = (s: GameState) => Object.values(s.stats.produced).reduce((a, b) => a.add(b), D.ZERO);
 
 const earn = (id: string, name: string, target: number, rubies: number): AchievementDef => ({
   id, name, desc: `Acumule $${fmtShort(target)} em vendas (total).`, group: 'Produção', rubies,
@@ -84,20 +83,16 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     progress: (s) => lin(s.stats.raresFound, 500),
   },
   {
-    id: 'forge1', name: 'Fogo Aceso', desc: 'Conclua o primeiro lote em uma forja.', group: 'Indústria', rubies: 1,
-    progress: (s) => lin(s.stats.batchesDone, 1),
+    id: 'lift1', name: 'Primeira Subida', desc: 'Complete a primeira viagem do elevador.', group: 'Indústria', rubies: 1,
+    progress: (s) => lin(s.stats.elevatorTrips, 1),
   },
   {
-    id: 'forge2', name: 'Linha de Produção', desc: 'Produza 1.000 itens processados.', group: 'Indústria', rubies: 3,
-    progress: (s) => logProg(producedTotal(s), 1000),
+    id: 'lift2', name: 'Elevador Incansável', desc: 'Complete 1.000 viagens do elevador.', group: 'Indústria', rubies: 3,
+    progress: (s) => lin(s.stats.elevatorTrips, 1000),
   },
   {
-    id: 'forge3', name: 'Complexo Metalúrgico', desc: 'Produza 1M itens processados.', group: 'Indústria', rubies: 6,
-    progress: (s) => logProg(producedTotal(s), 1e6),
-  },
-  {
-    id: 'forges4', name: 'Distrito Fabril', desc: 'Possua 4 forjas.', group: 'Indústria', rubies: 4,
-    progress: (s) => lin(s.forges.length, 4),
+    id: 'lift3', name: 'Coluna Vertebral da Mina', desc: 'Complete 25.000 viagens do elevador.', group: 'Indústria', rubies: 6,
+    progress: (s) => lin(s.stats.elevatorTrips, 25000),
   },
   {
     id: 'crew5', name: 'Equipe Formada', desc: 'Tenha 5 mineradores.', group: 'Indústria', rubies: 3,
@@ -106,14 +101,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'crew10', name: 'Exército de Capacetes', desc: 'Tenha 10 mineradores.', group: 'Indústria', rubies: 6,
     progress: (s) => lin(1 + (s.employees.miner_hire ?? 0), 10),
-  },
-  {
-    id: 'contract1', name: 'Fornecedor Confiável', desc: 'Conclua 1 contrato industrial.', group: 'Indústria', rubies: 2,
-    progress: (s) => lin(s.stats.contractsDone, 1),
-  },
-  {
-    id: 'contract25', name: 'Parceiro Estratégico', desc: 'Conclua 25 contratos.', group: 'Indústria', rubies: 6,
-    progress: (s) => lin(s.stats.contractsDone, 25),
   },
   {
     id: 'rupture1', name: 'Ruptura', desc: 'Realize a primeira Ruptura do Núcleo.', group: 'Prestígio', rubies: 10,
