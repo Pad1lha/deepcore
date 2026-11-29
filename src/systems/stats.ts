@@ -39,7 +39,7 @@ export interface Stats {
 }
 
 /** Global price scale: tunes how fast the early game pays out. */
-export const BASE_PRICE = 4;
+export const BASE_PRICE = 2;
 
 export const lvl = (s: GameState, id: string): number => {
   const def = LEVELED[id];

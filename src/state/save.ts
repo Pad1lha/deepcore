@@ -6,9 +6,9 @@ import { createInitialState, GameState, SAVE_VERSION } from './state';
  * Loading deep-merges onto a fresh default state so new fields added in future
  * versions get sensible defaults, then migrations run in order.
  */
-// v2 storage key: the interface overhaul ships with a fresh start (older saves are left untouched in storage)
-const KEY = 'deepcore.save.v2';
-const BACKUP_KEY = 'deepcore.save.v2.backup';
+// v3 storage key: balance reset — this version starts from zero (older saves are left untouched in storage)
+const KEY = 'deepcore.save.v3';
+const BACKUP_KEY = 'deepcore.save.v3.backup';
 const TAG = '§D:';
 
 export function serialize(state: GameState): string {
