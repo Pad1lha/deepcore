@@ -29,70 +29,70 @@ export const UPGRADES: LeveledDef[] = [
   // ---------------- miner ----------------
   {
     id: 'pick_speed', store: 'upgrades', group: 'miner', name: 'Picareta de Plasma', icon: 'pick',
-    desc: 'Aumenta a velocidade de cada golpe de extração.', currency: 'money', baseCost: 12, growth: 1.24, maxLevel: 60,
+    desc: 'Golpes mais rápidos: +8% de velocidade por nível.', currency: 'money', baseCost: 12, growth: 1.36, maxLevel: 60,
     effect: (l) => 1 + 0.08 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'impact', store: 'upgrades', group: 'miner', name: 'Broca de Impacto', icon: 'drill',
-    desc: 'Quantidade extraída por ciclo. Dobra a cada 25 níveis.', currency: 'money', baseCost: 30, growth: 1.32,
+    desc: 'Mais minério por golpe: +35% por nível, ×2 a cada 25 níveis.', currency: 'money', baseCost: 30, growth: 1.48,
     effect: (l) => (1 + 0.35 * l) * mile(l, 25), show: (v) => fmtMult(v), milestone: { every: 25, label: '×2' },
   },
   {
     id: 'bag', store: 'upgrades', group: 'miner', name: 'Mochila Gravitacional', icon: 'bag',
-    desc: 'Capacidade da bolsa do minerador. Dobra a cada 25 níveis.', currency: 'money', baseCost: 10, growth: 1.3,
+    desc: 'Mochila maior, menos viagens: +35% por nível, ×2 a cada 25.', currency: 'money', baseCost: 10, growth: 1.45,
     effect: (l) => (1 + 0.35 * l) * mile(l, 25), show: (v) => fmtMult(v), milestone: { every: 25, label: '×2' },
   },
   {
     id: 'compact', store: 'upgrades', group: 'miner', name: 'Compactador de Carga', icon: 'compress',
-    desc: 'Eficiência: reduz o peso de cada unidade de minério na bolsa.', currency: 'money', baseCost: 250, growth: 1.38, maxLevel: 30,
+    desc: 'Minério mais leve, cabe mais na mochila: −6% de peso por nível.', currency: 'money', baseCost: 250, growth: 1.57, maxLevel: 30,
     effect: (l) => Math.pow(0.94, l), show: (v) => `peso ${fmtPct(v)}`,
   },
   {
     id: 'sensor', store: 'upgrades', group: 'miner', name: 'Sensor Geológico', icon: 'radar',
-    desc: 'Sorte: aumenta a chance de encontrar minerais raros.', currency: 'money', baseCost: 350, growth: 1.38, maxLevel: 40,
+    desc: 'Mais achados raros: +10% de chance por nível.', currency: 'money', baseCost: 350, growth: 1.57, maxLevel: 40,
     effect: (l) => 1 + 0.1 * l, show: (v) => `sorte ${fmtMult(v)}`,
   },
   {
     id: 'boots', store: 'upgrades', group: 'miner', name: 'Propulsores de Retorno', icon: 'boots',
-    desc: 'Velocidade de deslocamento entre a frente de lavra e o depósito.', currency: 'money', baseCost: 40, growth: 1.24, maxLevel: 40,
+    desc: 'Mineradores andam mais rápido: +20% por nível.', currency: 'money', baseCost: 40, growth: 1.36, maxLevel: 40,
     effect: (l) => 1 + 0.2 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'unloader', store: 'upgrades', group: 'miner', name: 'Descarga Hidráulica', icon: 'unload',
-    desc: 'Velocidade de descarga no depósito.', currency: 'money', baseCost: 55, growth: 1.24, maxLevel: 30,
+    desc: 'Esvaziam a mochila mais rápido no depósito: +25% por nível.', currency: 'money', baseCost: 55, growth: 1.36, maxLevel: 30,
     effect: (l) => 1 + 0.25 * l, show: (v) => fmtMult(v),
   },
   // ---------------- storage ----------------
   {
     id: 'depot', store: 'upgrades', group: 'elevator', name: 'Expansão do Depósito', icon: 'depot',
-    desc: 'Capacidade do depósito no fundo do poço (kg). Dobra a cada 25 níveis.', currency: 'money', baseCost: 25, growth: 1.3,
+    desc: 'Guarda mais minério antes de lotar: +50% por nível, ×2 a cada 25.', currency: 'money', baseCost: 25, growth: 1.45,
     effect: (l) => 120 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} kg`, milestone: { every: 25, label: '×2' },
   },
   // ---------------- elevator ----------------
   {
     id: 'elevator_cap', store: 'upgrades', group: 'elevator', name: 'Cabine Reforçada', icon: 'crate',
-    desc: 'Quanto o elevador leva por viagem (kg). Dobra a cada 25 níveis.', currency: 'money', baseCost: 20, growth: 1.3,
+    desc: 'Leva mais minério por viagem: +50% por nível, ×2 a cada 25.', currency: 'money', baseCost: 20, growth: 1.45,
     effect: (l) => 40 * (1 + 0.5 * l) * mile(l, 25), show: (v) => `${fmt(v)} kg`, milestone: { every: 25, label: '×2' },
   },
   {
     id: 'elevator_speed', store: 'upgrades', group: 'elevator', name: 'Motor do Elevador', icon: 'up',
-    desc: 'Velocidade de subida e descida. Quanto mais fundo o poço, mais isso importa.', currency: 'money', baseCost: 35, growth: 1.3,
+    desc: 'Sobe e desce mais rápido: +15% por nível. Essencial em poço fundo.', currency: 'money', baseCost: 35, growth: 1.45,
     effect: (l) => (1 + 0.15 * l) * mile(l, 25, 1.5), show: (v) => fmtMult(v), milestone: { every: 25, label: '×1.5' },
   },
   {
     id: 'elevator_load', store: 'upgrades', group: 'elevator', name: 'Esteira de Carga', icon: 'conveyor',
-    desc: 'Velocidade para carregar no depósito e descarregar na superfície.', currency: 'money', baseCost: 50, growth: 1.24, maxLevel: 30,
+    desc: 'Carrega e vende mais rápido nas pontas do poço: +25% por nível.', currency: 'money', baseCost: 50, growth: 1.36, maxLevel: 30,
     effect: (l) => 1 + 0.25 * l, show: (v) => fmtMult(v),
   },
   // ---------------- sales ----------------
   {
     id: 'negotiation', store: 'upgrades', group: 'sales', name: 'Negociação', icon: 'handshake',
-    desc: 'Aumenta o valor de venda de todos os minérios.', currency: 'money', baseCost: 80, growth: 1.45,
+    desc: 'Todo minério vende mais caro: +6% por nível, ×1.5 a cada 25.', currency: 'money', baseCost: 80, growth: 1.675,
     effect: (l) => (1 + 0.06 * l) * mile(l, 25, 1.5), show: (v) => fmtMult(v), milestone: { every: 25, label: '×1.5' },
   },
   {
     id: 'collectors', store: 'upgrades', group: 'sales', name: 'Rede de Colecionadores', icon: 'gem',
-    desc: 'Aumenta o valor de minerais Raros ou superiores.', currency: 'money', baseCost: 5000, growth: 1.5,
+    desc: 'Minerais raros vendem mais caro: +20% por nível.', currency: 'money', baseCost: 5000, growth: 1.75,
     visible: (s) => s.stats.raresFound > 0, effect: (l) => 1 + 0.2 * l, show: (v) => fmtMult(v),
   },
 ];
@@ -100,32 +100,32 @@ export const UPGRADES: LeveledDef[] = [
 export const EMPLOYEES: LeveledDef[] = [
   {
     id: 'miner_hire', store: 'employees', group: 'staff', name: 'Minerador', icon: 'worker',
-    desc: 'Contrata mais um minerador. Cada um trabalha de forma independente.', currency: 'money', baseCost: 300, growth: 2.6,
+    desc: 'Mais um minerador trabalhando ao mesmo tempo.', currency: 'money', baseCost: 300, growth: 3.4,
     effect: (l) => 1 + l, show: (v) => `${v} mineradores`,
   },
   {
     id: 'operator', store: 'employees', group: 'staff', name: 'Operador de Elevador', icon: 'up',
-    desc: '+12% de velocidade do elevador por operador.', currency: 'money', baseCost: 900, growth: 1.6,
+    desc: 'Elevador mais rápido: +12% por operador.', currency: 'money', baseCost: 900, growth: 1.9,
     effect: (l) => 1 + 0.12 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'supervisor', store: 'employees', group: 'staff', name: 'Supervisor de Turno', icon: 'chart',
-    desc: '+10% de quantidade extraída por supervisor.', currency: 'money', baseCost: 1200, growth: 1.6,
+    desc: 'Mais minério por golpe: +10% por supervisor.', currency: 'money', baseCost: 1200, growth: 1.9,
     effect: (l) => 1 + 0.1 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'logistics', store: 'employees', group: 'staff', name: 'Especialista em Logística', icon: 'route',
-    desc: '+15% de velocidade de deslocamento e descarga por especialista.', currency: 'money', baseCost: 1500, growth: 1.6,
+    desc: 'Caminhada e descarga mais rápidas: +15% por especialista.', currency: 'money', baseCost: 1500, growth: 1.9,
     effect: (l) => 1 + 0.15 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'quartermaster', store: 'employees', group: 'staff', name: 'Almoxarife', icon: 'depot',
-    desc: '+20% de capacidade no depósito e no elevador por almoxarife.', currency: 'money', baseCost: 2000, growth: 1.6,
+    desc: 'Mais espaço no depósito e no elevador: +20% por almoxarife.', currency: 'money', baseCost: 2000, growth: 1.9,
     effect: (l) => 1 + 0.2 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'manager', store: 'employees', group: 'staff', name: 'Gerente Comercial', icon: 'handshake',
-    desc: '+8% no valor de todas as vendas por gerente.', currency: 'money', baseCost: 2500, growth: 1.65,
+    desc: 'Minério vende mais caro: +8% por gerente.', currency: 'money', baseCost: 2500, growth: 1.975,
     effect: (l) => 1 + 0.08 * l, show: (v) => fmtMult(v),
   },
 ];
@@ -207,7 +207,7 @@ export const LEVELED: Record<string, LeveledDef> = Object.fromEntries(ALL_LEVELE
 /** Well (depth) purchases: each level digs deeper. */
 export const WELL = {
   baseCost: 25,
-  growth: 1.62,
+  growth: 1.7,
   metersAt(level: number) {
     // quadratic depth curve: regions get progressively further apart
     return Math.round(3 * level * level);

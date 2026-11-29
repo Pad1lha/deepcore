@@ -87,7 +87,7 @@ export const miningTab: TabFactory = (ctx) => {
   const buyN = () => { const m = s().settings.buyAmount; return m === 0 ? Math.max(1, wellMax(g)) : m; };
   const wellCard = shopCard(ctx, {
     icon: 'drill', name: 'Perfuração do Poço', tone: 'orange',
-    desc: 'Aprofunda o poço. Regiões mais profundas têm minérios mais valiosos, mas o elevador demora mais.',
+    desc: 'Desce o poço até regiões com minério mais valioso (o elevador demora mais).',
     buy: () => { const ok = buyWell(g, buyN()); if (ok) scene.drill(); return ok; },
     state: () => {
       const n = buyN();

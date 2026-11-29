@@ -5,7 +5,7 @@ import type { Game } from '../engine/game';
 import { eff } from './stats';
 
 /** Layer 1 — Ruptura do Núcleo. */
-export const RUPTURE_REQ = D.fromNumber(1e12);
+export const RUPTURE_REQ = D.fromNumber(1e10);
 /** Fragments grow slowly with earnings so the loop stays rewarding instead of running away. */
 const GAIN_EXP = 0.22;
 
