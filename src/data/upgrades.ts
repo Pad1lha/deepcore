@@ -133,32 +133,32 @@ export const EMPLOYEES: LeveledDef[] = [
 export const CHRONO_SHOP: LeveledDef[] = [
   {
     id: 'flow', store: 'chrono', group: 'chrono', name: 'Fluxo Cronal', icon: 'flow',
-    desc: 'Aumenta a geração total do Núcleo Cronológico (+25% por nível).', currency: 'rubies', baseCost: 40, growth: 2.2, maxLevel: 20,
+    desc: 'Aumenta a geração total do Núcleo Cronológico (+25% por nível).', currency: 'rubies', baseCost: 100, growth: 2.2, maxLevel: 20,
     effect: (l) => 1 + 0.25 * l, show: (v) => fmtMult(v),
   },
   {
     id: 'reservoir', store: 'chrono', group: 'chrono', name: 'Reservatório Temporal', icon: 'tank',
-    desc: 'Aumenta o armazenamento máximo de Carga Cronal (+50%) e Eco Temporal (+1h).', currency: 'rubies', baseCost: 45, growth: 2.2, maxLevel: 20,
+    desc: 'Aumenta o armazenamento máximo de Carga Cronal (+50%) e Eco Temporal (+1h).', currency: 'rubies', baseCost: 110, growth: 2.2, maxLevel: 20,
     effect: (l) => l, show: (v) => `+${v * 50}% · +${v}h`,
   },
   {
     id: 'simeff', store: 'chrono', group: 'chrono', name: 'Eficiência de Simulação', icon: 'cpu',
-    desc: 'Percentual do tempo offline convertido em produção real.', currency: 'rubies', baseCost: 50, growth: 2.3, maxLevel: 10,
+    desc: 'Percentual do tempo offline convertido em produção real.', currency: 'rubies', baseCost: 125, growth: 2.3, maxLevel: 10,
     effect: (l) => 0.5 + 0.05 * l, show: (v) => fmtPct(v),
   },
   {
     id: 'sync', store: 'chrono', group: 'chrono', name: 'Sincronização', icon: 'sync',
-    desc: 'Desbloqueia multiplicadores de velocidade superiores (10x, 30x, 60x).', currency: 'rubies', baseCost: 120, growth: 3, maxLevel: 3,
+    desc: 'Desbloqueia multiplicadores de velocidade superiores (10x, 30x, 60x).', currency: 'rubies', baseCost: 300, growth: 3, maxLevel: 3,
     effect: (l) => [5, 10, 30, 60][l], show: (v) => `até ${v}x`,
   },
   {
     id: 'persist', store: 'chrono', group: 'chrono', name: 'Persistência', icon: 'anchor',
-    desc: 'O núcleo continua gerando Carga Cronal enquanto você está offline.', currency: 'rubies', baseCost: 80, growth: 2.6, maxLevel: 4,
+    desc: 'O núcleo continua gerando Carga Cronal enquanto você está offline.', currency: 'rubies', baseCost: 200, growth: 2.6, maxLevel: 4,
     effect: (l) => 0.25 * l, show: (v) => fmtPct(v),
   },
   {
     id: 'dualcore', store: 'chrono', group: 'chrono', name: 'Núcleo Duplo', icon: 'dual',
-    desc: 'Um segundo núcleo gera Carga e Eco simultaneamente, independente da distribuição.', currency: 'rubies', baseCost: 150, growth: 2.8, maxLevel: 5,
+    desc: 'Um segundo núcleo gera Carga e Eco simultaneamente, independente da distribuição.', currency: 'rubies', baseCost: 375, growth: 2.8, maxLevel: 5,
     effect: (l) => 0.2 * l, show: (v) => `+${fmtPct(v)} em ambos`,
   },
 ];

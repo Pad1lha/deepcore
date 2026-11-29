@@ -45,10 +45,12 @@ export const miningTab: TabFactory = (ctx) => {
   const goalDetail = h('div', { class: 'gc-detail' });
   const goalBar = bar('lg orange');
   const goalPct = h('span', { class: 'gc-pct num' });
+  const goalReward = h('span', { class: 'gc-reward num' });
   const goal = h('div', { class: 'goal-card' },
     h('div', { class: 'gc-k' }, h('span', { html: icon('star') }), h('span', { text: 'OBJETIVO' }), goalPct),
-    goalLabel, goalBar, goalDetail);
+    h('div', { class: 'gc-row' }, goalLabel, goalReward), goalBar, goalDetail);
   let goalKey = '';
+  let goalRubies = 0;
 
   const kIncome = h('div', { class: 'kv num' });
   const bagBar = bar('orange'); const bagLbl = h('div', { class: 'kk' });
@@ -220,10 +222,14 @@ export const miningTab: TabFactory = (ctx) => {
       if (goalKey && goalKey !== o.label) {
         goal.classList.remove('done'); void goal.offsetWidth; goal.classList.add('done');
         const gr = goal.getBoundingClientRect();
-        ctx.sparks(gr.left + gr.width / 2, gr.top + gr.height / 2, '#ffb02e');
+        ctx.sparks(gr.left + gr.width / 2, gr.top + gr.height / 2, goalRubies > 0 ? '#ff3d6e' : '#ffb02e');
+        if (goalRubies > 0) ctx.toast(`+${goalRubies} rubis`, { tone: 'ruby', icon: 'ruby', title: 'Objetivo concluído!' });
         play('achievement');
       }
       goalKey = o.label;
+      goalRubies = o.rubies ?? 0;
+      setText(goalReward, goalRubies > 0 ? `+${goalRubies} ◆` : '');
+      goalReward.style.display = goalRubies > 0 ? '' : 'none';
       setText(goalLabel, o.label);
       setText(goalDetail, o.detail);
       setBar(goalBar, o.progress);

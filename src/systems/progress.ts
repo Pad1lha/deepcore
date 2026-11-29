@@ -4,7 +4,7 @@ import { ACHIEVEMENTS } from '../data/achievements';
 import { TECH } from '../data/tech';
 import type { GameState } from '../state/state';
 import type { Game } from '../engine/game';
-import { levelForDepth, wellCost, nextRegion } from './depth';
+import { levelForDepth, nextRegion } from './depth';
 import { techAvailable } from './purchase';
 import { RUPTURE_REQ } from './prestige';
 
@@ -103,6 +103,8 @@ export interface Objective {
   detail: string;
   progress: number; // 0..1
   tab?: string;
+  /** rubies granted the first time this goal is reached (0 = none) */
+  rubies?: number;
 }
 
 function ratio(cur: D, max: D) {
@@ -119,11 +121,13 @@ export function objectives(g: Game): Objective[] {
   if (nr) {
     const needLevel = levelForDepth(nr.depth);
     const levels = Math.max(1, needLevel - s.depthLevel);
-    const cost = wellCost(g, levels);
+    // a new region pays out once: the region bonus plus its depth achievement
+    const ach = ACHIEVEMENTS.find((a) => a.id === `depth_${nr.id}`);
+    const rubies = (s.regionsReached[nr.id] ? 0 : nr.rubies) + (ach && !s.achievements[ach.id] ? ach.rubies : 0);
     out.push({
       label: `Alcançar ${nr.name}`,
-      detail: `${fmtMeters(nr.depth)} · faltam ${levels} níveis de Poço (${fmtMoney(cost)})`,
-      progress: Math.min(0.99, s.depth / nr.depth), tab: 'mining',
+      detail: `${fmtMeters(nr.depth)} · faltam ${levels} ${levels === 1 ? 'nível' : 'níveis'} de Poço`,
+      progress: Math.min(0.99, s.depth / nr.depth), tab: 'mining', rubies,
     });
   }
   const tab = TABS.find((t) => !s.unlocked[t.id] && t.target);
@@ -133,7 +137,7 @@ export function objectives(g: Game): Objective[] {
   }
   if (s.unlocked.tech) {
     const t = TECH.find((x) => techAvailable(g, x.id));
-    if (t) out.push({ label: `Pesquisar ${t.name}`, detail: fmtMoney(t.cost), progress: ratio(s.money, D.fromNumber(t.cost)), tab: 'tech' });
+    if (t) out.push({ label: `Pesquisar ${t.name}`, detail: `custa ${fmtMoney(t.cost)}`, progress: ratio(s.money, D.fromNumber(t.cost)), tab: 'tech' });
   }
   if (s.unlocked.progress) {
     out.push({ label: 'Ruptura do Núcleo', detail: `Receita da operação: ${fmtMoney(s.stats.runEarnings)} / ${fmtMoney(RUPTURE_REQ)}`, progress: logRatio(s.stats.runEarnings, RUPTURE_REQ), tab: 'progress' });
