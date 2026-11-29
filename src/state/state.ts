@@ -24,7 +24,7 @@ export interface ElevatorState {
 export interface Settings {
   notation: 'standard' | 'scientific' | 'engineering';
   quality: 'high' | 'medium' | 'low';
-  buyAmount: 1 | 10 | 25 | 0; // 0 = max
+  buyAmount: 1 | 10 | 0; // 0 = max
   showFloaters: boolean;
   sound: boolean;
 }

@@ -123,7 +123,9 @@ export function upgradeCard(ctx: UICtx, def: LeveledDef) {
 }
 
 export function buyAmountSelector(ctx: UICtx) {
-  const opts: [number, string][] = [[1, 'x1'], [10, 'x10'], [25, 'x25'], [0, 'MAX']];
+  const opts: [number, string][] = [[1, 'x1'], [10, 'x10'], [0, 'MAX']];
+  // saves from before x25 was removed fall back to x1
+  if (!opts.some(([v]) => v === ctx.g.state.settings.buyAmount)) ctx.g.state.settings.buyAmount = 1;
   const btns = opts.map(([v, l]) => h('button', { text: l, onclick: () => { ctx.g.state.settings.buyAmount = v as any; update(); } }));
   const el = h('div', { class: 'seg', title: 'Quantidade por compra' }, ...btns);
   function update() { btns.forEach((b, i) => toggle(b, 'on', ctx.g.state.settings.buyAmount === opts[i][0])); }
